@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: formagest-postgres
+    environment:
+      POSTGRES_DB: formagest_db
+      POSTGRES_USER: formagest_user
+      POSTGRES_PASSWORD: formagest_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U formagest_user -d formagest_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
