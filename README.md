@@ -1,243 +1,68 @@
- HEAD
-# Course Management System
+# FormaGest
 
-A Spring Boot course management backend split into two services:
+Application de gestion de formations professionnelles : catalogue, sessions, formateurs et participants.
 
-- `admin`: administrator-facing APIs for managing courses, instructors, and reports.
-- `public`: student-facing APIs for browsing courses, registering students, and managing enrollments.
+- **Backend** : Spring Boot 3.3 (Java 21), JDBC, Flyway, JWT, PostgreSQL 17
+- **Frontend** : HTML / CSS / JavaScript sans étape de build, servi par Nginx
+- **Déploiement** : Docker Compose (3 conteneurs : `db`, `app`, `web`)
 
-Both services use the same PostgreSQL database schema and follow a layered architecture with controllers, DTOs, entities, repositories, services, mappers, and centralized exception handling.
+## Fonctionnalités livrées (lot 1)
 
-## Features
+Les 5 premières entrées du menu de la maquette, plus l'écran de connexion qui les protège :
 
-- Admin course management with create, read, update, instructor assignment, and soft delete
-- Admin instructor management with duplicate email validation
-- Admin reporting for course, instructor, student, and enrollment totals
-- Public course browsing for active, non-deleted courses
-- Public student registration with duplicate email validation
-- Public enrollment with duplicate enrollment prevention
-- Registration-window validation before students can enroll in a course
-- Enrollment cancellation by setting status to `CANCELLED`
-- Pagination support for list endpoints
-- DTO-based API responses
-- MapStruct entity/DTO mapping
-- UUID-based identifiers
-- PostgreSQL persistence
-- Docker Compose setup for database and both services
-- Mockito unit tests for service-layer business logic
+| # | Fonctionnalité | Page |
+|---|----------------|------|
+| 0 | Connexion (Admin / Formateur / Apprenant) | `login.html` |
+| 1 | Tableau de bord | `index.html` |
+| 2 | Formations (liste, création, modification, publication) | `formations.html`, `formation.html` |
+| 3 | Sessions | `sessions.html` |
+| 4 | Formateurs | `formateurs.html` |
+| 5 | Participants (liste et dossier) | `participants.html` |
 
-## Tech Stack
+Les entrées *Inscriptions, Planning, Présences, Évaluations, Statistiques* sont visibles dans le menu avec la mention « Bientôt » : leurs tables existent déjà en base (migration V1) mais pas leurs écrans.
 
-- Java 21
-- Spring Boot 4.1.0
-- Spring Web
-- Spring Data JPA
-- Spring Boot Validation
-- Spring Boot Actuator
-- PostgreSQL
-- Maven
-- Lombok
-- MapStruct
-- JUnit 5
-- Mockito
-- Docker Compose
-
-## Project Structure
-
-```text
-course_manag_system/
-|-- admin/
-|   |-- src/main/java/com/example/admin/
-|   |   |-- controller/
-|   |   |-- dto/
-|   |   |-- entity/
-|   |   |-- exception/
-|   |   |-- mapper/
-|   |   |-- repository/
-|   |   |-- service/
-|   |   `-- serviceImpl/
-|   `-- src/test/java/com/example/admin/
-|-- public/
-|   |-- src/main/java/com/example/publicapi/
-|   |   |-- controller/
-|   |   |-- dto/
-|   |   |-- entity/
-|   |   |-- exception/
-|   |   |-- mapper/
-|   |   |-- repository/
-|   |   |-- service/
-|   |   `-- serviceImpl/
-|   `-- src/test/java/com/example/publicapi/
-|-- compose.yaml
-`-- README.md
-```
-
-## Services
-
-### Admin Service
-
-Default local port: `8081`
-
-Base admin endpoints:
-
-```text
-POST   /api/v1/admin/courses
-GET    /api/v1/admin/courses
-GET    /api/v1/admin/courses/{id}
-PUT    /api/v1/admin/courses/{id}
-PATCH  /api/v1/admin/courses/{courseId}/instructor/{instructorId}
-DELETE /api/v1/admin/courses/{id}
-
-POST   /api/v1/admin/instructors
-GET    /api/v1/admin/instructors
-GET    /api/v1/admin/instructors/{id}
-PUT    /api/v1/admin/instructors/{id}
-DELETE /api/v1/admin/instructors/{id}
-
-GET    /api/v1/admin/reports/summary
-```
-
-### Public Service
-
-Default local port: `8082`
-
-Base public endpoints:
-
-```text
-GET    /api/v1/public/courses
-GET    /api/v1/public/courses/{id}
-
-POST   /api/v1/public/students
-GET    /api/v1/public/students/{id}
-
-POST   /api/v1/public/enrollments
-GET    /api/v1/public/enrollments/student/{studentId}
-DELETE /api/v1/public/enrollments/{id}
-```
-
-## Prerequisites
-
-- Java 21
-- Maven or the included Maven wrappers
-- PostgreSQL, or Docker for the included Compose setup
-- Git
-
-## Environment Variables
-
-Create a `.env` file at the repository root for Docker Compose, and in each service directory if running services directly from Maven.
-
-```text
-DB_HOST=localhost
-DB_NAME=course_system
-DB_USERNAME=postgres
-DB_PASSWORD=your_password
-```
-
-The service configuration reads:
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-```
-
-Do not commit `.env` files or database credentials.
-
-## Running With Docker Compose
-
-From the repository root:
+## Démarrer
 
 ```bash
+cp .env.example .env        # puis adapter DB_PASSWORD et JWT_SECRET
 docker compose up --build
 ```
 
-Expected service URLs:
+| Service | URL |
+|---------|-----|
+| Application (frontend) | http://localhost:3000 |
+| API (tests Postman / curl) | http://localhost:8080/api |
+| Base PostgreSQL | `localhost:5433` |
 
-```text
-Admin API:  http://localhost:8081
-Public API: http://localhost:8082
-Database:   localhost:5432
+**Compte de démonstration** : `camille.martin@academieforma.fr`, profil **Admin**, mot de passe = valeur de `SEED_PASSWORD` dans `.env` (`Formagest2026!` dans `.env.example`).
+Les formateurs (`s.laurent@academieforma.fr`, …) et participants de démonstration ont le même mot de passe.
+
+Les données de démonstration ne sont créées que si la table `users` est vide. En production : `SEED_DEMO_DATA=false`, secret JWT aléatoire de 32 caractères minimum, mot de passe de base robuste.
+
+Repartir d'une base vide : `docker compose down -v`.
+
+## Structure
+
+```
+formagest/
+├── backend/            API Spring Boot (propriétaire : développeur backend)
+│   └── src/main/java/com/formagest/
+│       ├── auth/ config/ common/          socle (JWT, sécurité, erreurs)
+│       ├── dashboard/ formation/ session/ formateur/ participant/   une fonctionnalité = un paquet
+│       ├── ref/                           catégories, entreprises
+│       └── seed/                          données de démonstration
+├── frontend/           pages et scripts (propriétaire : développeur frontend)
+│   ├── *.html          une page par écran
+│   ├── js/app.js       noyau partagé (API, session, mise en page, composants)
+│   ├── js/<page>.js    un script par page
+│   └── css/app.css     feuille de style unique
+├── docs/
+│   ├── API.md          contrat d'API entre backend et frontend
+│   └── ECARTS.md       écarts entre schéma, maquette et implémentation
+├── compose.yaml
+└── CONTRIBUTING.md     organisation du travail à deux
 ```
 
-## Running Locally With Maven
+## Tests
 
-Start PostgreSQL and set the environment variables first.
-
-Run the admin service:
-
-```bash
-cd admin
-./mvnw spring-boot:run
-```
-
-Run the public service:
-
-```bash
-cd public
-./mvnw spring-boot:run
-```
-
-On Windows PowerShell, use:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-## Testing
-
-Run the service-layer unit tests for the admin module:
-
-```powershell
-cd admin
-.\mvnw.cmd -Dtest="com.example.admin.serviceImplTest.*Test" test
-```
-
-Run the service-layer unit tests for the public module:
-
-```powershell
-cd public
-.\mvnw.cmd -Dtest="com.example.publicapi.serviceImplTest.*Test" test
-```
-
-Current service unit test coverage:
-
-```text
-Admin service tests:  18 passing
-Public service tests: 18 passing
-Total:                36 passing
-```
-
-Note: full `mvn test` runs also execute the generated Spring context tests. Those tests require a reachable PostgreSQL database with valid credentials.
-
-## Architecture
-
-- Controller layer: handles HTTP requests and responses
-- Service layer: contains business rules and transaction boundaries
-- Repository layer: handles persistence with Spring Data JPA
-- DTO layer: separates API payloads from persistence entities
-- Mapper layer: converts between entities and DTOs with MapStruct
-- Exception layer: centralizes API error responses
-
-## Main Domain Models
-
-- `Student`: a public user who can enroll in courses
-- `Instructor`: a teacher assigned to courses by admins
-- `Course`: a course with credits, instructor assignment, soft-delete state, and a registration window
-- `Enrollment`: the relationship between a student and a course, with an enrollment status
-
-## Future Improvements
-
-- Authentication and authorization with Spring Security
-- Swagger/OpenAPI documentation
-- Integration tests with Testcontainers
-- CI/CD with GitHub Actions
-- Production-ready secrets management
-
-## Author
-
-Developed as a Course Management System backend project
-# FormaGest
-Application Java SpringBoot pour la gestion des formations
- 677561fe5fbce0c216463c5ee554150682cf307d
+`backend/src/test` contient un test unitaire sur la génération des codes (`mvn test` dans `backend/`). Les services JDBC n'ont pas encore de tests d'intégration : l'ajout de Testcontainers est la suite logique.

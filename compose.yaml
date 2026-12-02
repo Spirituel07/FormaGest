@@ -1,28 +1,25 @@
-
 services:
   db:
     image: postgres:17-alpine
-    container_name: cms-db
+    container_name: formagest-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "${DB_PORT_HOST:-5433}:5432"
     volumes:
-      - cms_db_data:/var/lib/postgresql/data
+      - formagest_db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  admin:
-    build:
-      context: .
-      dockerfile: admin/Dockerfile
-    container_name: cms-admin
+  app:
+    build: ./backend
+    container_name: formagest-app
     restart: unless-stopped
     environment:
       DB_HOST: db
@@ -31,42 +28,29 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
     ports:
-      - "8081:8081"
+      - "${API_PORT:-8080}:8080"   # exposé pour tester l'API directement (Postman, curl)
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 40s
 
-  public:
-    build:
-      context: .
-      dockerfile: public/Dockerfile
-    container_name: cms-public
+  web:
+    build: ./frontend
+    container_name: formagest-web
     restart: unless-stopped
-    environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
     ports:
-      - "8082:8082"
+      - "${WEB_PORT:-3000}:80"
     depends_on:
-      db:
+      app:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O- http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
 
 volumes:
-  cms_db_data:
+  formagest_db_data:

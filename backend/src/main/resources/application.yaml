@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: formagest
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:formagest}
+    username: ${DB_USERNAME:formagest}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: always
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  jwt:
+    # Obligatoire : au moins 32 caractères. Aucune valeur par défaut volontairement.
+    secret: ${JWT_SECRET}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
+  seed:
+    # Données de démonstration, créées uniquement si la table users est vide.
+    # Mettre SEED_DEMO_DATA=false en production.
+    enabled: ${SEED_DEMO_DATA:true}
+    # Mot de passe commun des comptes de démonstration (généré et affiché dans les logs si vide).
+    password: ${SEED_PASSWORD:}
