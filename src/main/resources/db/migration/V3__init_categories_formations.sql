@@ -1,7 +1,7 @@
 CREATE TABLE categories (
     id          BIGSERIAL    PRIMARY KEY,
     nom         VARCHAR(100) NOT NULL UNIQUE, 
-    descriptions TEXT,
+    description TEXT,
     couleur     VARCHAR(10),
     created_at  TIMESTAMP    NOT NULL DEFAULT NOW()
 );
@@ -10,7 +10,7 @@ CREATE TABLE formations (
     id            BIGSERIAL      PRIMARY KEY,
     code          VARCHAR(20)    NOT NULL UNIQUE,
     titre         VARCHAR(200)   NOT NULL,
-    descriptions   TEXT,
+    description   TEXT,
     categorie_id  BIGINT         REFERENCES categories(id) ON DELETE SET NULL,
     niveau        VARCHAR(30)    CHECK (niveau IN ('FONDAMENTAUX','PERFECTIONNEMENT','EXPERT')),
     duree_heures  INTEGER        NOT NULL CHECK (duree_heures > 0),

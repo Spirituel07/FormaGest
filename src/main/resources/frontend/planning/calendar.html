@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Planning</title></head>
+<body>
+
+<th:block layout:fragment="breadcrumb">Planning</th:block>
+
+<div layout:fragment="content">
+
+  <!-- En-tête -->
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Planning</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Une vue d'ensemble pour coordonner vos sessions et vos équipes.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2">
+        <i class="bi bi-download"></i> Exporter
+      </button>
+      <a href="/sessions/new"
+         class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
+        <i class="bi bi-plus-lg"></i> Créer une session
+      </a>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex items-center gap-4 flex-wrap">
+    <div class="flex items-center gap-2">
+      <button id="btn-prev" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <span id="current-month" class="font-bold text-gray-900 text-sm min-w-32 text-center"></span>
+      <button id="btn-next" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+      <button id="btn-today" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+        Aujourd'hui
+      </button>
+    </div>
+
+    <div class="ml-auto flex gap-2">
+      <button id="btn-month" onclick="switchView('dayGridMonth')"
+              class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white">
+        Mois
+      </button>
+      <button id="btn-week" onclick="switchView('timeGridWeek')"
+              class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">
+        Semaine
+      </button>
+    </div>
+  </div>
+
+  <!-- Calendrier -->
+  <div class="bg-white border border-gray-200 rounded-xl p-4">
+    <div id="calendar" style="min-height:600px"></div>
+  </div>
+
+  <!-- Légende -->
+  <div class="flex items-center gap-6 mt-3 text-xs text-gray-500">
+    <span class="flex items-center gap-1.5">
+      <span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Présentiel
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span class="w-3 h-3 rounded-sm bg-green-500 inline-block"></span> À distance
+    </span>
+  </div>
+
+  <!-- Popup détail session -->
+  <div id="session-popup"
+       class="hidden fixed z-50 bg-white border border-gray-200 rounded-xl shadow-xl p-5 w-72"
+       style="top:0;left:0">
+    <button onclick="closePopup()" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 p-1">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div id="popup-content"></div>
+    <a id="popup-link" href="#"
+       class="mt-3 block w-full text-center px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">
+      Ouvrir la session →
+    </a>
+  </div>
+  <div id="popup-overlay" onclick="closePopup()" class="hidden fixed inset-0 z-40"></div>
+
+</div>
+
+<th:block layout:fragment="scripts">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script>
+let calendar;
+
+document.addEventListener('DOMContentLoaded', () => {
+  const calEl = document.getElementById('calendar');
+
+  calendar = new FullCalendar.Calendar(calEl, {
+    initialView: 'dayGridMonth',
+    locale: 'fr',
+    headerToolbar: false, // on gère nous-mêmes les boutons
+    height: 'auto',
+    firstDay: 1,          // semaine commence lundi
+
+    events: async (info, success, failure) => {
+      try {
+        const start = new Date(info.startStr);
+        const mois  = start.getMonth() + 1;
+        const annee = start.getFullYear();
+        const res   = await fetch(`/api/v1/sessions/calendar?mois=${mois}&annee=${annee}`);
+        const data  = await res.json();
+        success(data);
+      } catch(e) {
+        failure(e);
+      }
+    },
+
+    // Mise à jour du titre quand on change de mois/semaine
+    datesSet(info) {
+      const opts = { month: 'long', year: 'numeric' };
+      document.getElementById('current-month').textContent =
+        info.view.currentStart.toLocaleDateString('fr-FR', opts);
+    },
+
+    // Clic sur un événement → popup
+    eventClick(info) {
+      info.jsEvent.preventDefault();
+      const ev = info.event;
+      const p  = ev.extendedProps;
+
+      document.getElementById('popup-content').innerHTML = `
+        <h3 class="font-bold text-gray-900 text-sm mb-3">${ev.title}</h3>
+        <div class="space-y-1.5 text-xs text-gray-600">
+          <div class="flex items-center gap-2"><i class="bi bi-geo-alt text-blue-500"></i><span>${p.lieu || '—'}</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-person text-blue-500"></i><span>${p.formateur || '—'}</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-people text-blue-500"></i><span>Capacité : ${p.capacite} places</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-info-circle text-blue-500"></i>
+            <span class="${statusColor(p.statut)} font-semibold">${statusLabel(p.statut)}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('popup-link').href = '/sessions/' + p.sessionId;
+
+      // Positionner le popup près du clic
+      const popup = document.getElementById('session-popup');
+      popup.style.left = Math.min(info.jsEvent.pageX + 10, window.innerWidth - 300) + 'px';
+      popup.style.top  = info.jsEvent.pageY + 'px';
+      popup.classList.remove('hidden');
+      document.getElementById('popup-overlay').classList.remove('hidden');
+    }
+  });
+
+  calendar.render();
+  updateTitle();
+
+  // Boutons navigation
+  document.getElementById('btn-prev').addEventListener('click', () => { calendar.prev(); updateTitle(); });
+  document.getElementById('btn-next').addEventListener('click', () => { calendar.next(); updateTitle(); });
+  document.getElementById('btn-today').addEventListener('click', () => { calendar.today(); updateTitle(); });
+});
+
+function switchView(view) {
+  calendar.changeView(view);
+  document.getElementById('btn-month').className = view === 'dayGridMonth'
+    ? 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white'
+    : 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50';
+  document.getElementById('btn-week').className = view === 'timeGridWeek'
+    ? 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white'
+    : 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50';
+  updateTitle();
+}
+
+function updateTitle() {
+  if (!calendar) return;
+  const opts = { month: 'long', year: 'numeric' };
+  document.getElementById('current-month').textContent =
+    calendar.view.currentStart.toLocaleDateString('fr-FR', opts);
+}
+
+function closePopup() {
+  document.getElementById('session-popup').classList.add('hidden');
+  document.getElementById('popup-overlay').classList.add('hidden');
+}
+
+function statusColor(s) {
+  const map = { A_VENIR:'text-blue-600', EN_COURS:'text-amber-600', CONFIRMEE:'text-green-600', TERMINEE:'text-gray-500', ANNULEE:'text-red-500' };
+  return map[s] || 'text-gray-600';
+}
+function statusLabel(s) {
+  const map = { A_VENIR:'À venir', EN_COURS:'En cours', CONFIRMEE:'Confirmée', TERMINEE:'Terminée', ANNULEE:'Annulée' };
+  return map[s] || s;
+}
+</script>
+</th:block>
+
+</body>
+</html>

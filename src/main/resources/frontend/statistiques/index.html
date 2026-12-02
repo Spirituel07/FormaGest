@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Statistiques</title></head>
+<body>
+
+<th:block layout:fragment="breadcrumb">Statistiques</th:block>
+
+<div layout:fragment="content">
+
+  <!-- En-tête + sélecteur d'année -->
+  <div class="flex items-start justify-between mb-6 flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Statistiques</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Vue analytique de l'activité de votre organisme.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a th:href="@{/statistiques(annee=${anneePrec})}"
+         class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+      <span class="font-bold text-gray-900 text-sm px-3"
+            th:text="${annee}">2026</span>
+      <a th:href="@{/statistiques(annee=${anneeSuiv})}"
+         class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Formations</span>
+        <i class="bi bi-collection text-blue-500 text-lg"></i>
+      </div>
+      <div class="text-3xl font-black text-gray-900"
+           th:text="${stats.totalFormations}">14</div>
+      <div class="text-xs text-gray-400 mt-1">Dans le catalogue</div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Participants</span>
+        <i class="bi bi-people text-blue-500 text-lg"></i>
+      </div>
+      <div class="text-3xl font-black text-gray-900"
+           th:text="${stats.totalParticipants}">248</div>
+      <div class="text-xs text-gray-400 mt-1">Apprenants uniques</div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Taux remplissage</span>
+        <i class="bi bi-bar-chart-line text-blue-500 text-lg"></i>
+      </div>
+      <div class="text-3xl font-black"
+           th:classappend="${stats.tauxRemplissageMoyen >= 80 ? 'text-green-600' : stats.tauxRemplissageMoyen >= 50 ? 'text-amber-600' : 'text-red-500'}"
+           th:text="${stats.tauxRemplissageMoyen + ' %'}">86 %</div>
+      <div class="text-xs text-gray-400 mt-1">Moyenne des sessions</div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Taux réussite</span>
+        <i class="bi bi-trophy text-blue-500 text-lg"></i>
+      </div>
+      <div class="text-3xl font-black"
+           th:classappend="${stats.tauxReussiteMoyen >= 80 ? 'text-green-600' : 'text-amber-600'}"
+           th:text="${stats.tauxReussiteMoyen + ' %'}">94 %</div>
+      <div class="text-xs text-gray-400 mt-1">Participants évalués</div>
+    </div>
+  </div>
+
+  <!-- Graphiques -->
+  <div class="grid grid-cols-3 gap-5 mb-6">
+
+    <!-- Bar chart : inscriptions par mois -->
+    <div class="col-span-2 bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="font-bold text-gray-900 text-sm">Inscriptions validées par mois</h2>
+          <p class="text-xs text-gray-400 mt-0.5"
+             th:text="${stats.totalInscrits + ' inscrits en ' + annee}">248 inscrits en 2026</p>
+        </div>
+      </div>
+      <canvas id="chartInscriptions" height="90"></canvas>
+    </div>
+
+    <!-- Doughnut : note moyenne -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <h2 class="font-bold text-gray-900 text-sm mb-5">Résultats globaux</h2>
+      <canvas id="chartResultats" height="160"></canvas>
+      <div class="mt-4 space-y-2 text-xs text-gray-600">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span> Réussite
+          </span>
+          <span class="font-semibold text-green-700"
+                th:text="${stats.tauxReussiteMoyen + ' %'}">94 %</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-gray-300 inline-block"></span> Note moyenne
+          </span>
+          <span class="font-semibold text-gray-700"
+                th:text="${#numbers.formatDecimal(stats.noteMoyenne, 1, 'COMMA', 1, 'POINT') + ' / 20'}">16,3 / 20</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tableau top formations -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="font-bold text-gray-900 text-sm">Top 10 formations par inscriptions</h2>
+    </div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="bg-gray-50 border-b border-gray-200">
+          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
+          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Formation</th>
+          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sessions</th>
+          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Inscrits</th>
+          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Remplissage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="f, stat : ${stats.topFormations}"
+            class="border-b border-gray-100 last:border-0 hover:bg-gray-50">
+          <td class="px-5 py-3 text-gray-400 font-mono text-xs"
+              th:text="${stat.index + 1}">1</td>
+          <td class="px-5 py-3">
+            <div class="font-semibold text-gray-900" th:text="${f.titre}">Excel avancé</div>
+            <div class="text-xs text-gray-400" th:text="${f.code}">EXC-014</div>
+          </td>
+          <td class="px-5 py-3 text-gray-600" th:text="${f.nbSessions}">4</td>
+          <td class="px-5 py-3 text-gray-600" th:text="${f.nbInscrits}">54</td>
+          <td class="px-5 py-3">
+            <!-- Barre de progression -->
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-gray-200 rounded-full h-1.5">
+                <div class="h-1.5 rounded-full"
+                     th:classappend="${f.tauxRemplissage >= 80 ? 'bg-green-500' : f.tauxRemplissage >= 50 ? 'bg-amber-400' : 'bg-red-400'}"
+                     th:style="'width: ' + ${f.tauxRemplissage} + '%'"></div>
+              </div>
+              <span class="text-xs font-semibold text-gray-600 w-10 text-right"
+                    th:text="${f.tauxRemplissage + ' %'}">86 %</span>
+            </div>
+          </td>
+        </tr>
+        <tr th:if="${stats.topFormations.isEmpty()}">
+          <td colspan="5" class="px-5 py-10 text-center text-gray-400 text-sm">
+            <i class="bi bi-bar-chart text-3xl block mb-2 opacity-30"></i>
+            Aucune donnée disponible
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /content -->
+
+<th:block layout:fragment="scripts">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const statsData = {
+  inscriptionsParMois: /*[[${stats.inscriptionsParMois}]]*/ [],
+  tauxReussite:        /*[[${stats.tauxReussiteMoyen}]]*/ 0,
+  noteMoyenne:         /*[[${stats.noteMoyenne}]]*/ 0
+};
+
+// ── Chart 1 : Inscriptions par mois ──────────────────────────────
+const ctxBar = document.getElementById('chartInscriptions').getContext('2d');
+new Chart(ctxBar, {
+  type: 'bar',
+  data: {
+    labels: statsData.inscriptionsParMois.map(m => m.label),
+    datasets: [{
+      label: 'Inscriptions validées',
+      data:   statsData.inscriptionsParMois.map(m => m.nbInscriptions),
+      backgroundColor: 'rgba(59,130,246,0.85)',
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.parsed.y} inscription${ctx.parsed.y > 1 ? 's' : ''}`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: {
+        beginAtZero: true,
+        ticks: { stepSize: 5, font: { size: 11 } },
+        grid: { color: 'rgba(0,0,0,0.05)' }
+      }
+    }
+  }
+});
+
+// ── Chart 2 : Résultats doughnut ──────────────────────────────────
+const ctxDonut = document.getElementById('chartResultats').getContext('2d');
+const pctReussite = statsData.tauxReussite;
+const pctEchec    = pctReussite > 0 ? Math.max(0, 100 - pctReussite) : 0;
+
+new Chart(ctxDonut, {
+  type: 'doughnut',
+  data: {
+    labels: ['Réussite', 'Échec'],
+    datasets: [{
+      data: pctReussite > 0 ? [pctReussite, pctEchec] : [1, 0],
+      backgroundColor: ['#22c55e', '#e5e7eb'],
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '72%',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label} : ${ctx.parsed.toFixed(1)} %`
+        }
+      }
+    }
+  },
+  plugins: [{
+    // Texte central dans le donut
+    id: 'centerText',
+    beforeDraw(chart) {
+      const { width, height, ctx } = chart;
+      ctx.restore();
+      ctx.font = `bold ${height / 5}px Plus Jakarta Sans, sans-serif`;
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pctReussite.toFixed(0)} %`, width / 2, height / 2);
+      ctx.save();
+    }
+  }]
+});
+/*]]>*/
+</script>
+</th:block>
+
+</body>
+</html>
