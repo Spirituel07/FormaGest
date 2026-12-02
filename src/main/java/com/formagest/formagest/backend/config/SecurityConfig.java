@@ -23,78 +23,71 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Configuration Spring Security 7 (Spring Boot 4.1.2).
+ *
+ * Stratégie CSRF :
+ *   - Routes MVC Thymeleaf (/auth/**, /dashboard, /formations...) → CSRF ACTIF
+ *     (Thymeleaf injecte automatiquement le token dans chaque <form>)
+ *   - Routes API (/api/**) → CSRF DÉSACTIVÉ (stateless JWT)
+ *
+ * Authentification : JWT stocké dans un cookie HTTP-only SameSite=Strict.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtCookieFilter jwtCookieFilter;
-    private final UserDetailsServiceImpl userDetailsService;
+    private final JwtCookieFilter         jwtCookieFilter;
+    private final UserDetailsServiceImpl  userDetailsService;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
-
-            /*
-             * ════════════════════════════════════════════════
-             *  CSRF — IMPORTANT pour Spring Security 7 (Boot 4)
-             *  CSRF est maintenant ACTIVÉ par défaut partout.
-             *
-             *  Notre stratégie :
-             *  - Routes MVC (/auth/login, /dashboard...) → CSRF actif
-             *    Thymeleaf injecte automatiquement le token dans les forms.
-             *  - Routes API (/api/**) → CSRF désactivé
-             *    Stateless JWT → pas besoin de CSRF.
-             * ════════════════════════════════════════════════
-             */
+            // ── CSRF : actif pour MVC, désactivé pour /api/** ──────────
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .ignoringRequestMatchers("/api/**")  // ← désactive CSRF pour toutes les APIs
+                .ignoringRequestMatchers("/api/**")
             )
-
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-            /*
-             * Sessions STATELESS pour les routes API.
-             * Les routes MVC Thymeleaf n'ont pas de session non plus
-             * grâce au cookie JWT HTTP-only.
-             */
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(cors -> cors.configurationSource(corsSource()))
+            // ── Pas de session HTTP (JWT cookie) ───────────────────────
+            .sessionManagement(s ->
+                s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // ── Autorisation des routes ─────────────────────────────────
             .authorizeHttpRequests(auth -> auth
-                // ── Pages publiques (MVC) ──────────────────────
+                // Pages publiques (MVC)
                 .requestMatchers("/auth/login", "/auth/logout").permitAll()
-                // ── APIs publiques ─────────────────────────────
+                // APIs publiques
                 .requestMatchers("/api/v1/auth/**").permitAll()
-                // ── Ressources statiques ───────────────────────
-                .requestMatchers(
-                    "/css/**", "/js/**", "/images/**",
-                    "/favicon.ico", "/webjars/**"
-                ).permitAll()
-                // ── Monitoring & Docs ──────────────────────────
+                // Ressources statiques
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/webjars/**").permitAll()
+                // Actuator
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                // Swagger UI
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // ── Pages légales ──────────────────────────────
+                // Pages légales
                 .requestMatchers("/legal/**").permitAll()
-                // ── Gestion erreurs ────────────────────────────
+                // Gestion d'erreurs Spring Boot
                 .requestMatchers("/error").permitAll()
-                // ── Lecture publique (si applicable) ───────────
-                .requestMatchers(HttpMethod.GET, "/api/v1/formations/**").permitAll()
-                // ── Admin uniquement ───────────────────────────
+                // Admin uniquement
                 .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
-                // ── Tout le reste = authentifié ────────────────
+                // Tout le reste = authentifié
                 .anyRequest().authenticated()
             )
             .userDetailsService(userDetailsService)
             .addFilterBefore(jwtCookieFilter, UsernamePasswordAuthenticationFilter.class)
-
-            .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, e) -> {
+            // ── Gestion des erreurs d'accès ─────────────────────────────
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((req, res, e) -> {
+                    // API → JSON 401 / MVC → redirect login
                     if (req.getRequestURI().startsWith("/api/")) {
                         res.setContentType("application/json;charset=UTF-8");
                         res.setStatus(401);
                         res.getWriter().write(
                             "{\"status\":401,\"error\":\"Unauthorized\"," +
-                            "\"message\":\"Non authentifié\"}");
+                            "\"message\":\"Non authentifié\",\"path\":\"" +
+                            req.getRequestURI() + "\"}");
                     } else {
                         res.sendRedirect("/auth/login?expired=true");
                     }
@@ -105,7 +98,8 @@ public class SecurityConfig {
                         res.setStatus(403);
                         res.getWriter().write(
                             "{\"status\":403,\"error\":\"Forbidden\"," +
-                            "\"message\":\"Accès refusé\"}");
+                            "\"message\":\"Accès refusé\",\"path\":\"" +
+                            req.getRequestURI() + "\"}");
                     } else {
                         res.sendRedirect("/error");
                     }
@@ -116,6 +110,7 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
+        // 12 rounds = bon équilibre sécurité / performance
         return new BCryptPasswordEncoder(12);
     }
 
@@ -126,11 +121,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:8080"));
         config.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
