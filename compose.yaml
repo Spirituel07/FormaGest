@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16
     container_name: formagest-postgres
     environment:
       POSTGRES_DB: formagest_db
