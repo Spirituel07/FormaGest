@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -88,6 +88,22 @@ public class GlobalExceptionHandler {
         return ErrorResponse.of(401, "Unauthorized",
                 "Email ou mot de passe incorrect", req.getRequestURI());
     }
+    // ── 404 (ressource statique inexistante) ─────────────────────
+@ExceptionHandler(NoResourceFoundException.class)
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public ErrorResponse handleNoResourceFound(
+        NoResourceFoundException ex,
+        HttpServletRequest req) {
+
+    log.warn("[404] Ressource introuvable : {}", req.getRequestURI());
+
+    return ErrorResponse.of(
+            404,
+            "Not Found",
+            "Ressource introuvable",
+            req.getRequestURI()
+    );
+}
 
     // ── 500 (catch-all) ───────────────────────────────────────────
     @ExceptionHandler(Exception.class)

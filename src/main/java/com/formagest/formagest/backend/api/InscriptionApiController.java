@@ -25,6 +25,7 @@ import java.util.List;
 public class InscriptionApiController {
 
     private final InscriptionService service;
+    private final com.formagest.formagest.backend.repository.UserRepository userRepository;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<InscriptionResponse>>> filter(
@@ -61,10 +62,12 @@ public class InscriptionApiController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<InscriptionResponse>> valider(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        // TODO : récupérer l'ID de l'admin depuis le UserDetails
-        // Pour l'instant on passe null, à compléter lors de l'assemblage
-        return ResponseEntity.ok(ApiResponse.ok("Inscription validée", service.valider(id, null)));
+            java.security.Principal principal) {
+        // Identifiant de l'admin connecté (le nom du principal est son e-mail)
+        Long adminId = userRepository.findByEmail(principal.getName())
+            .orElseThrow(() -> new com.formagest.formagest.backend.exception.ResourceNotFoundException("Utilisateur", 0L))
+            .getId();
+        return ResponseEntity.ok(ApiResponse.ok("Inscription validée", service.valider(id, adminId)));
     }
 
     @PostMapping("/{id}/annuler")

@@ -17,7 +17,12 @@ public class PresenceController {
     private final EvaluationService evaluationService;
     private final SessionService    sessionService;
 
-    // GET /presences/session/{sessionId}
+    @GetMapping
+    public String index() {
+        return "redirect:/planning/calendar";
+    }
+
+
     // Affiche la feuille de présence ET les évaluations d'une session
     @GetMapping("/session/{sessionId}")
     public String form(@PathVariable Long sessionId, Model model) {

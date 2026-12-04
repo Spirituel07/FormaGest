@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head><title>Détail formation</title></head>
+<body>
+<th:block layout:fragment="breadcrumb">Formations</th:block>
+
+<div layout:fragment="content">
+  <a th:href="@{/formations}" class="text-xs text-gray-500 hover:underline">← Retour au catalogue</a>
+  <div class="flex items-start justify-between mt-1 mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900" th:text="${formation.titre}">Excel avancé</h1>
+      <p class="text-sm text-gray-500" th:text="${formation.code + ' · ' + formation.categorieNom}"></p>
+    </div>
+    <div class="flex gap-2" sec:authorize="hasRole('ADMIN')">
+      <a th:href="@{/formations/{id}/edit(id=${formation.id})}" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"><i class="bi bi-pencil"></i> Modifier</a>
+      <a th:href="@{/sessions/new(formationId=${formation.id})}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700"><i class="bi bi-calendar-plus"></i> Planifier une session</a>
+    </div>
+  </div>
+
+  <div class="bg-white border border-gray-200 rounded-xl p-6 max-w-3xl">
+    <p class="text-sm text-gray-700 whitespace-pre-line" th:text="${formation.description}"></p>
+    <dl class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 text-sm">
+      <div><dt class="text-xs text-gray-400">Durée</dt><dd class="font-semibold" th:text="${formation.dureeHeures + ' h'}"></dd></div>
+      <div><dt class="text-xs text-gray-400">Prix HT</dt><dd class="font-semibold" th:text="${#numbers.formatDecimal(formation.prixHt, 1, 'WHITESPACE', 2, 'COMMA') + ' €'}"></dd></div>
+      <div><dt class="text-xs text-gray-400">Format</dt><dd class="font-semibold" th:text="${formation.format}"></dd></div>
+      <div><dt class="text-xs text-gray-400">Niveau</dt><dd class="font-semibold" th:text="${formation.niveau ?: '—'}"></dd></div>
+      <div><dt class="text-xs text-gray-400">Formateur</dt><dd class="font-semibold" th:text="${formation.formateurNom ?: '—'}"></dd></div>
+      <div><dt class="text-xs text-gray-400">Statut</dt><dd class="font-semibold" th:text="${formation.statut}"></dd></div>
+    </dl>
+
+    <div class="flex gap-2 mt-6 pt-4 border-t border-gray-100" sec:authorize="hasRole('ADMIN')">
+      <form th:action="@{/formations/{id}/statut(id=${formation.id})}" method="post"
+            th:with="cible=${formation.statut.name() == 'PUBLIEE' ? 'BROUILLON' : 'PUBLIEE'}">
+        <input type="hidden" name="statut" th:value="${cible}">
+        <input type="hidden" name="retour" th:value="'/formations/' + ${formation.id}">
+        <button class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"
+                th:text="${cible == 'PUBLIEE' ? 'Publier' : 'Repasser en brouillon'}">Publier</button>
+      </form>
+      <form th:action="@{/formations/{id}/delete(id=${formation.id})}" method="post" onsubmit="return confirm('Supprimer cette formation ?');">
+        <button class="px-4 py-2 border border-red-300 text-red-600 text-sm font-semibold rounded-lg hover:bg-red-50">Supprimer</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

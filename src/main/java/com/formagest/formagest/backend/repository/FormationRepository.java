@@ -16,4 +16,5 @@ public interface FormationRepository extends JpaRepository<Formation, Long> {
     Page<Formation> findByStatut(StatutFormation statut, Pageable pageable);
     Page<Formation> findByCategorieId(Long categorieId, Pageable pageable);
     Page<Formation> findByFormateurId(Long formateurId, Pageable pageable);
+    long countByStatut(com.formagest.formagest.backend.model.enums.StatutFormation statut);
 }

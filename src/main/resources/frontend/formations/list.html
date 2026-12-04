@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head><title>Formations</title></head>
+<body>
+<th:block layout:fragment="breadcrumb">Formations</th:block>
+
+<div layout:fragment="content">
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Formations</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Le catalogue de votre organisme.</p>
+    </div>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/formations/new}"
+       class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
+      <i class="bi bi-plus-lg"></i> Nouvelle formation
+    </a>
+  </div>
+
+  <form method="get" th:action="@{/formations}" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center">
+    <input type="text" name="search" th:value="${search}" placeholder="Rechercher (titre, code)…"
+           class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64">
+    <select name="categorieId" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Toutes catégories</option>
+      <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.nom}" th:selected="${c.id == categorieId}"></option>
+    </select>
+    <select name="formateurId" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Tous formateurs</option>
+      <option th:each="f : ${formateurs}" th:value="${f.id}" th:text="${f.nomComplet()}" th:selected="${f.id == formateurId}"></option>
+    </select>
+    <input type="hidden" name="statut" th:value="${currentStatut}">
+    <button class="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg">Filtrer</button>
+    <a th:href="@{/formations}" class="text-sm text-gray-500 hover:underline">Réinitialiser</a>
+  </form>
+
+  <div class="flex gap-1 border-b border-gray-200 mb-5 text-sm">
+    <a th:href="@{/formations(search=${search},categorieId=${categorieId},formateurId=${formateurId})}"
+       th:classappend="${currentStatut == null ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500'}"
+       class="px-4 py-2.5 -mb-px">Toutes (<span th:text="${countToutes}">0</span>)</a>
+    <a th:href="@{/formations(statut='PUBLIEE',search=${search},categorieId=${categorieId},formateurId=${formateurId})}"
+       th:classappend="${currentStatut?.name() == 'PUBLIEE' ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500'}"
+       class="px-4 py-2.5 -mb-px">Publiées (<span th:text="${countPubliees}">0</span>)</a>
+    <a th:href="@{/formations(statut='BROUILLON',search=${search},categorieId=${categorieId},formateurId=${formateurId})}"
+       th:classappend="${currentStatut?.name() == 'BROUILLON' ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500'}"
+       class="px-4 py-2.5 -mb-px">Brouillons (<span th:text="${countBrouillons}">0</span>)</a>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="text-left px-5 py-3">Formation</th><th class="text-left px-5 py-3">Catégorie</th>
+          <th class="text-left px-5 py-3">Durée</th><th class="text-left px-5 py-3">Prix HT</th>
+          <th class="text-left px-5 py-3">Formateur</th><th class="text-left px-5 py-3">Statut</th>
+          <th class="px-5 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="f : ${formations.content}" class="border-b border-gray-100 hover:bg-gray-50">
+          <td class="px-5 py-3.5">
+            <a th:href="@{/formations/{id}(id=${f.id})}" class="font-semibold text-gray-900 hover:text-blue-700" th:text="${f.titre}">Excel avancé</a>
+            <div class="text-xs text-gray-400" th:text="${f.code}">EXC-014</div>
+          </td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${f.categorieNom}">Bureautique</td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${f.dureeHeures + ' h'}">14 h</td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${#numbers.formatDecimal(f.prixHt, 1, 'WHITESPACE', 2, 'COMMA') + ' €'}">690,00 €</td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${f.formateurNom ?: '—'}">Sophie Durand</td>
+          <td class="px-5 py-3.5">
+            <span th:if="${f.statut.name() == 'PUBLIEE'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">● Publiée</span>
+            <span th:if="${f.statut.name() == 'BROUILLON'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">● Brouillon</span>
+          </td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/formations/{id}/edit(id=${f.id})}" class="p-1.5 text-gray-400 hover:text-blue-600" title="Modifier"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(formations.content)}">
+          <td colspan="7" class="px-5 py-12 text-center text-gray-400"><i class="bi bi-collection text-3xl block mb-2 opacity-30"></i>Aucune formation trouvée</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="px-5 py-3 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
+      <span th:text="${formations.totalElements + ' formation(s) · page ' + (formations.page + 1) + ' / ' + (formations.totalPages == 0 ? 1 : formations.totalPages)}"></span>
+      <div class="flex gap-1">
+        <a th:if="${!formations.first}" th:href="@{/formations(page=${formations.page - 1},search=${search},categorieId=${categorieId},formateurId=${formateurId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded hover:bg-gray-50">‹</a>
+        <a th:if="${!formations.last}" th:href="@{/formations(page=${formations.page + 1},search=${search},categorieId=${categorieId},formateurId=${formateurId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded hover:bg-gray-50">›</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

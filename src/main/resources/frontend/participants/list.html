@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head><title>Participants</title></head>
+<body>
+<th:block layout:fragment="breadcrumb">Participants</th:block>
+
+<div layout:fragment="content">
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Participants</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Les apprenants et leur parcours de formation.</p>
+    </div>
+    <div class="flex gap-2" sec:authorize="hasRole('ADMIN')">
+      <button onclick="document.getElementById('modal-entreprise').classList.remove('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"><i class="bi bi-building"></i> Entreprise</button>
+      <button onclick="document.getElementById('modal-form').classList.remove('hidden')" class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700"><i class="bi bi-plus-lg"></i> Nouveau participant</button>
+    </div>
+  </div>
+
+  <form method="get" th:action="@{/participants}" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center">
+    <input type="text" name="search" th:value="${search}" placeholder="Nom ou e-mail…" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64">
+    <select name="entrepriseId" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Toutes entreprises</option>
+      <option th:each="e : ${entreprises}" th:value="${e.id}" th:text="${e.nom}" th:selected="${e.id == entrepriseId}"></option>
+    </select>
+    <select name="statut" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Tous statuts</option>
+      <option value="ACTIF" th:selected="${currentStatut?.name() == 'ACTIF'}">Actif</option>
+      <option value="INACTIF" th:selected="${currentStatut?.name() == 'INACTIF'}">Inactif</option>
+    </select>
+    <button class="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg">Filtrer</button>
+    <a th:href="@{/participants}" class="text-sm text-gray-500 hover:underline">Réinitialiser</a>
+  </form>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="text-left px-5 py-3">Participant</th><th class="text-left px-5 py-3">Entreprise</th>
+          <th class="text-left px-5 py-3">Ville</th><th class="text-left px-5 py-3">Formations</th><th class="text-left px-5 py-3">Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="p : ${participants.content}" class="border-b border-gray-100 hover:bg-gray-50">
+          <td class="px-5 py-3.5">
+            <a th:href="@{/participants/{id}(id=${p.id})}" class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold" th:text="${p.initiales()}">AR</div>
+              <div><div class="font-semibold text-gray-900" th:text="${p.nomComplet()}">Amélie Robert</div><div class="text-xs text-gray-400" th:text="${p.email}"></div></div>
+            </a>
+          </td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${p.entrepriseNom ?: '—'}">Novatech</td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${p.ville ?: '—'}">Paris</td>
+          <td class="px-5 py-3.5 text-gray-600" th:text="${p.nbFormations}">0</td>
+          <td class="px-5 py-3.5">
+            <span th:if="${p.statut.name() == 'ACTIF'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">● Actif</span>
+            <span th:if="${p.statut.name() == 'INACTIF'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">● Inactif</span>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(participants.content)}"><td colspan="5" class="px-5 py-12 text-center text-gray-400">Aucun participant trouvé</td></tr>
+      </tbody>
+    </table>
+    <div class="px-5 py-3 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
+      <span th:text="${participants.totalElements + ' participant(s) · page ' + (participants.page + 1) + ' / ' + (participants.totalPages == 0 ? 1 : participants.totalPages)}"></span>
+      <div class="flex gap-1">
+        <a th:if="${!participants.first}" th:href="@{/participants(page=${participants.page - 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded">‹</a>
+        <a th:if="${!participants.last}" th:href="@{/participants(page=${participants.page + 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded">›</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <form th:action="@{/participants}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3">
+      <h2 class="font-bold text-lg">Nouveau participant</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <input name="firstName" placeholder="Prénom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <input name="lastName" placeholder="Nom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <input name="email" type="email" placeholder="E-mail *" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      <input name="password" type="password" minlength="8" placeholder="Mot de passe provisoire * (8 car. min.)" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      <select name="entrepriseId" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <option value="">— Entreprise —</option>
+        <option th:each="e : ${entreprises}" th:value="${e.id}" th:text="${e.nom}"></option>
+      </select>
+      <div class="grid grid-cols-2 gap-3">
+        <input name="telephone" placeholder="Téléphone" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <input name="ville" placeholder="Ville" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
+        <button class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-entreprise" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <form th:action="@{/participants/entreprises}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-3">
+      <h2 class="font-bold text-lg">Nouvelle entreprise</h2>
+      <input name="nom" placeholder="Nom *" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      <input name="secteur" placeholder="Secteur" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      <input name="ville" placeholder="Ville" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modal-entreprise').classList.add('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
+        <button class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Ajouter</button>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html>

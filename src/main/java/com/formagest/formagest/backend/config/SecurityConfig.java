@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -17,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -46,10 +49,19 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
             // ── CSRF : actif pour MVC, désactivé pour /api/** ──────────
-            .csrf(csrf -> csrf
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .ignoringRequestMatchers("/api/**")
-            )
+            .csrf(csrf -> {
+                CookieCsrfTokenRepository repository =
+                        CookieCsrfTokenRepository.withHttpOnlyFalse();
+
+                CsrfTokenRequestAttributeHandler requestHandler =
+                        new CsrfTokenRequestAttributeHandler();
+                requestHandler.setCsrfRequestAttributeName(null);
+
+                csrf
+                    .csrfTokenRepository(repository)
+                    .csrfTokenRequestHandler(requestHandler)
+                    .ignoringRequestMatchers("/api/**");
+            })
             .cors(cors -> cors.configurationSource(corsSource()))
             // ── Pas de session HTTP (JWT cookie) ───────────────────────
             .sessionManagement(s ->
@@ -73,6 +85,8 @@ public class SecurityConfig {
                 // Admin uniquement
                 .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
                 // Tout le reste = authentifié
+                .requestMatchers("/apprenant/**").hasRole("APPRENANT")
+                .requestMatchers("/dashboard/**", "/formations/**", "/sessions/**", "/formateurs/**", "/participants/**", "/inscriptions/**", "/planning/**", "/presences/**", "/evaluations/**", "/statistiques/**").hasAnyRole("ADMIN", "FORMATEUR")
                 .anyRequest().authenticated()
             )
             .userDetailsService(userDetailsService)
@@ -108,6 +122,7 @@ public class SecurityConfig {
             .build();
     }
 
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         // 12 rounds = bon équilibre sécurité / performance
@@ -134,3 +149,4 @@ public class SecurityConfig {
         return source;
     }
 }
+

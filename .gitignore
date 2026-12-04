@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+app.log
+rapport_*.txt
+_fix*/
+_apprenant/
+_integration/

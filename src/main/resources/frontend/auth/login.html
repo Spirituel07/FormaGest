@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion - FormaGest</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-6">
+<div class="w-full max-w-md">
+  <div class="flex items-center justify-center gap-2 mb-6">
+    <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center"><i class="bi bi-mortarboard-fill text-white text-lg"></i></div>
+    <span class="font-extrabold text-2xl text-gray-900">FormaGest</span>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
+    <h1 class="text-xl font-extrabold text-gray-900">Connexion</h1>
+    <p class="text-sm text-gray-500 mt-1 mb-5">Accédez à votre espace de gestion.</p>
+
+    <div th:if="${logoutSuccess}" class="mb-4 px-3 py-2 rounded-lg bg-green-50 text-green-800 text-sm">Vous avez été déconnecté.</div>
+    <div th:if="${param.expired}" class="mb-4 px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm">Session expirée, veuillez vous reconnecter.</div>
+    <div th:if="${errorMessage}" class="mb-4 px-3 py-2 rounded-lg bg-red-50 text-red-800 text-sm" th:text="${errorMessage}"></div>
+
+    <form th:action="@{/auth/login}" th:object="${loginRequest}" method="post" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Profil</label>
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <label class="flex items-center justify-center gap-1 border border-gray-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
+            <input type="radio" th:field="*{role}" value="ADMIN" class="hidden" checked> Admin
+          </label>
+          <label class="flex items-center justify-center gap-1 border border-gray-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
+            <input type="radio" th:field="*{role}" value="FORMATEUR" class="hidden"> Formateur
+          </label>
+          <label class="flex items-center justify-center gap-1 border border-gray-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
+            <input type="radio" th:field="*{role}" value="APPRENANT" class="hidden"> Apprenant
+          </label>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1" for="email">E-mail</label>
+        <input id="email" type="email" th:field="*{email}" autocomplete="username"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1" for="password">Mot de passe</label>
+        <input id="password" type="password" th:field="*{password}" autocomplete="current-password"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+      </div>
+      <button type="submit" class="w-full bg-blue-600 text-white font-semibold text-sm rounded-lg py-2.5 hover:bg-blue-700">Se connecter</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

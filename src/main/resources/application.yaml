@@ -30,7 +30,7 @@ spring:
     baseline-on-migrate: true
 
   thymeleaf:
-    prefix: classpath:/templates/
+    prefix: classpath:/frontend/
     suffix: .html
     encoding: UTF-8
     cache: false
@@ -41,16 +41,20 @@ spring:
 
   # ✅ Boot 4.1.2 — propriété correcte (server.error.* est dépréciée)
   web:
+    locale: fr
+    locale-resolver: fixed
     error:
       whitelabel:
         enabled: false
 
 server:
-  port: ${PORT:8080}
+  port: ${PORT:8089}
 
 app:
+  cookie:
+    secure: ${COOKIE_SECURE:false}
   jwt:
-    secret: ${JWT_SECRET:formagest-dev-secret-change-this-in-production-min-256bits-long}
+    secret: ${JWT_SECRET:Zm9ybWFnZXN0LWRldi1zZWNyZXQtY2hhbmdlLXRoaXMtaW4tcHJvZHVjdGlvbi0yMDI2IQ==}
     expiration: ${JWT_EXP:86400000}
 
 management:
@@ -66,6 +70,9 @@ logging:
   level:
     com.formagest: INFO
 
+bucket4j:
+  enabled: false
+
 ---
 spring:
   config:
@@ -73,7 +80,7 @@ spring:
       on-profile: dev
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     show-sql: true
   flyway:
     enabled: false

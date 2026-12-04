@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Page introuvable - FormaGest</title><script src="https://cdn.tailwindcss.com/3.4.17"></script></head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+  <div class="text-center">
+    <div class="text-6xl font-extrabold text-blue-600">404</div>
+    <h1 class="text-xl font-bold text-gray-900 mt-2">Page introuvable</h1>
+    <p class="text-sm text-gray-500 mt-1">La page demandée n'existe pas.</p>
+    <a th:href="@{/dashboard}" class="inline-block mt-5 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Retour au tableau de bord</a>
+  </div>
+</body>
+</html>

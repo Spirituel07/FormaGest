@@ -17,9 +17,10 @@
       <p class="text-sm text-gray-500 mt-0.5">Gérez les demandes et accompagnez vos participants jusqu'à la session.</p>
     </div>
     <div class="flex gap-2">
-      <button class="px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2">
-        <i class="bi bi-download"></i> Exporter
-      </button>
+      <a th:href="@{/inscriptions/export(statut=${currentStatut})}"
+         class="px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2">
+        <i class="bi bi-download"></i> Exporter (CSV)
+      </a>
       <button onclick="document.getElementById('modal-inscr').classList.remove('hidden')"
               class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
         <i class="bi bi-plus-lg"></i> Nouvelle inscription
@@ -149,6 +150,37 @@
     </div>
   </div>
 
+  <!-- Modale : nouvelle inscription -->
+  <div id="modal-inscr" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <form onsubmit="creerInscription(event)" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3">
+      <h2 class="font-bold text-lg text-gray-900">Nouvelle inscription</h2>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Participant *</label>
+        <select id="inscr-participant" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">— Choisir —</option>
+          <option th:each="p : ${participantsList}" th:value="${p.id}" th:text="${p.nomComplet() + ' (' + p.email + ')'}"></option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Session *</label>
+        <select id="inscr-session" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">— Choisir —</option>
+          <option th:each="s : ${sessionsList}" th:value="${s.id}"
+                  th:text="${s.formation.titre + ' · ' + s.code + ' (' + #temporals.format(s.dateDebut, 'dd MMM yyyy') + ')'}"></option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Notes</label>
+        <textarea id="inscr-notes" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modal-inscr').classList.add('hidden')"
+                class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+
 </div><!-- /content -->
 
 <th:block layout:fragment="scripts">
@@ -172,6 +204,26 @@
     else {
       const err = await res.json();
       alert(err.message || 'Erreur lors de l\'annulation');
+    }
+  }
+
+  async function creerInscription(e) {
+    e.preventDefault();
+    const body = {
+      participantId: Number(document.getElementById('inscr-participant').value),
+      sessionId: Number(document.getElementById('inscr-session').value),
+      notes: document.getElementById('inscr-notes').value || null
+    };
+    const res = await fetch('/api/v1/inscriptions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (res.ok) window.location.reload();
+    else {
+      let err = {};
+      try { err = await res.json(); } catch (x) {}
+      alert(err.message || 'Erreur lors de la création de l\'inscription');
     }
   }
 </script>

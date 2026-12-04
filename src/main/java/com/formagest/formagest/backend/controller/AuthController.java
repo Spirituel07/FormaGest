@@ -1,6 +1,7 @@
 package com.formagest.formagest.backend.controller;
 
 import com.formagest.formagest.backend.dto.request.LoginRequest;
+import com.formagest.formagest.backend.exception.ForbiddenException;
 import com.formagest.formagest.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -39,13 +40,15 @@ public class AuthController {
         if (result.hasErrors()) {
             return "auth/login";
         }
-
         try {
-            authService.login(request, response);
-            return "redirect:/dashboard";
+            var auth = authService.login(request, response);
+            return auth.role() == com.formagest.formagest.backend.model.enums.Role.APPRENANT
+                    ? "redirect:/apprenant" : "redirect:/dashboard";
+        } catch (ForbiddenException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "auth/login";
         } catch (Exception e) {
             model.addAttribute("errorMessage", "Email ou mot de passe incorrect.");
-            model.addAttribute("loginRequest", request);
             return "auth/login";
         }
     }

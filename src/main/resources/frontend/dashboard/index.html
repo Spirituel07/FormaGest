@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Tableau de bord</title></head>
+<body>
+<th:block layout:fragment="breadcrumb">Tableau de bord</th:block>
+
+<div layout:fragment="content">
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Tableau de bord</h1>
+      <p class="text-sm text-gray-500 mt-0.5">L'activité de votre organisme en un coup d'œil.</p>
+    </div>
+    <form method="get" th:action="@{/dashboard}" class="flex items-center gap-2">
+      <select name="year" onchange="this.form.submit()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <option th:each="y : ${dash.years}" th:value="${y}" th:text="${y}" th:selected="${y == dash.year}">2026</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- KPI -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+      <div class="text-xs text-gray-500 font-semibold">Formations en cours</div>
+      <div class="text-3xl font-extrabold text-gray-900 mt-1" th:text="${dash.kpis.formationsEnCours.value}">0</div>
+      <div class="text-xs mt-1" th:if="${dash.kpis.formationsEnCours.delta != null}"
+           th:classappend="${dash.kpis.formationsEnCours.delta >= 0 ? 'text-green-600' : 'text-red-600'}"
+           th:text="${(dash.kpis.formationsEnCours.delta >= 0 ? '+' : '') + dash.kpis.formationsEnCours.delta + ' vs ' + dash.moisPrecedent}"></div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+      <div class="text-xs text-gray-500 font-semibold">Participants inscrits</div>
+      <div class="text-3xl font-extrabold text-gray-900 mt-1" th:text="${dash.kpis.inscrits}">0</div>
+      <div class="text-xs text-gray-400 mt-1" th:text="${'Année ' + dash.year}"></div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+      <div class="text-xs text-gray-500 font-semibold">Taux de remplissage</div>
+      <div class="text-3xl font-extrabold text-gray-900 mt-1"
+           th:text="${dash.kpis.tauxRemplissage.value != null ? dash.kpis.tauxRemplissage.value + ' %' : '—'}">0 %</div>
+      <div class="text-xs mt-1" th:if="${dash.kpis.tauxRemplissage.delta != null}"
+           th:classappend="${dash.kpis.tauxRemplissage.delta >= 0 ? 'text-green-600' : 'text-red-600'}"
+           th:text="${(dash.kpis.tauxRemplissage.delta >= 0 ? '+' : '') + dash.kpis.tauxRemplissage.delta + ' pts vs ' + dash.moisPrecedent}"></div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+      <div class="text-xs text-gray-500 font-semibold">Taux de réussite</div>
+      <div class="text-3xl font-extrabold text-gray-900 mt-1"
+           th:text="${dash.kpis.tauxReussite.value != null ? dash.kpis.tauxReussite.value + ' %' : '—'}">0 %</div>
+      <div class="text-xs mt-1" th:if="${dash.kpis.tauxReussite.delta != null}"
+           th:classappend="${dash.kpis.tauxReussite.delta >= 0 ? 'text-green-600' : 'text-red-600'}"
+           th:text="${(dash.kpis.tauxReussite.delta >= 0 ? '+' : '') + dash.kpis.tauxReussite.delta + ' pts vs ' + (dash.year - 1)}"></div>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-4 mb-6">
+    <!-- Graphique -->
+    <div class="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div class="font-bold text-gray-900 text-sm">Inscriptions validées par mois</div>
+        <div class="flex gap-3 text-xs text-gray-500">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span><span th:text="${dash.chart.year}"></span></span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-gray-300"></span><span th:text="${dash.chart.previousYear}"></span></span>
+        </div>
+      </div>
+      <div class="flex items-end gap-3 h-48">
+        <div th:each="m : ${dash.chart.months}" class="flex-1 flex flex-col items-center justify-end h-full">
+          <div class="flex items-end gap-1 w-full justify-center h-full">
+            <div class="w-4 bg-gray-300 rounded-t" th:style="'height:' + ${m.previousPct} + '%'" th:title="${m.previous}"></div>
+            <div class="w-4 bg-blue-600 rounded-t" th:style="'height:' + ${m.currentPct} + '%'" th:title="${m.current}"></div>
+          </div>
+          <div class="text-xs text-gray-500 mt-2" th:text="${m.label}">janv.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- À suivre -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+      <div class="font-bold text-gray-900 text-sm mb-4">À suivre</div>
+      <div class="space-y-3 text-sm">
+        <a th:href="@{/inscriptions(statut='EN_ATTENTE')}" class="flex items-center justify-between hover:bg-gray-50 rounded-lg p-2">
+          <span class="flex items-center gap-2 text-gray-700"><i class="bi bi-clipboard-check text-amber-500"></i> Inscriptions à valider</span>
+          <span class="font-bold" th:text="${dash.todo.inscriptionsAValider}">0</span>
+        </a>
+        <a th:href="@{/sessions(onglet='a-venir')}" class="flex items-center justify-between hover:bg-gray-50 rounded-lg p-2">
+          <span class="flex items-center gap-2 text-gray-700"><i class="bi bi-calendar-event text-blue-500"></i> Sessions à préparer (14 j)</span>
+          <span class="font-bold" th:text="${dash.todo.sessionsAPreparer}">0</span>
+        </a>
+        <div class="flex items-center justify-between p-2">
+          <span class="flex items-center gap-2 text-gray-700"><i class="bi bi-award text-green-600"></i>
+            <span>Attestations à envoyer
+              <span class="block text-xs text-gray-400" th:if="${dash.todo.attestationsSousTitre}" th:text="${dash.todo.attestationsSousTitre}"></span>
+            </span>
+          </span>
+          <span class="font-bold" th:text="${dash.todo.attestationsAEnvoyer}">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prochaines sessions -->
+  <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+    <div class="px-5 py-4 flex items-center justify-between border-b border-gray-200">
+      <div class="font-bold text-gray-900 text-sm">Prochaines sessions</div>
+      <a th:href="@{/sessions}" class="text-xs text-blue-600 font-semibold hover:underline">Voir toutes →</a>
+    </div>
+    <table class="w-full text-sm">
+      <tbody>
+        <tr th:each="s : ${dash.prochainesSessions}" class="border-b border-gray-100 hover:bg-gray-50">
+          <td class="px-5 py-3 font-semibold text-gray-900" th:text="${s.formation.titre}">Excel avancé</td>
+          <td class="px-5 py-3 text-gray-500 text-xs" th:text="${#temporals.format(s.dateDebut, 'dd MMM yyyy') + ' → ' + #temporals.format(s.dateFin, 'dd MMM yyyy')}"></td>
+          <td class="px-5 py-3 text-gray-500 text-xs" th:text="${s.lieu ?: '—'}">Paris</td>
+          <td class="px-5 py-3 text-gray-700 text-xs" th:text="${s.nbInscritsValides + ' / ' + s.capaciteMax}">8 / 14</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(dash.prochainesSessions)}">
+          <td class="px-5 py-8 text-center text-gray-400 text-sm">Aucune session à venir.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

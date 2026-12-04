@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface CategorieRepository extends JpaRepository<Categorie, Long> {
     Optional<Categorie> findByNomIgnoreCase(String nom);
     boolean existsByNomIgnoreCase(String nom);
+    java.util.List<Categorie> findAllByOrderByNomAsc();
 }
