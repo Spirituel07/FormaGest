@@ -169,6 +169,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script th:inline="javascript">
 /*<![CDATA[*/
+Chart.defaults.font.family = "'Roboto', sans-serif";
 const statsData = {
   inscriptionsParMois: /*[[${stats.inscriptionsParMois}]]*/ [],
   tauxReussite:        /*[[${stats.tauxReussiteMoyen}]]*/ 0,
@@ -244,7 +245,7 @@ new Chart(ctxDonut, {
     beforeDraw(chart) {
       const { width, height, ctx } = chart;
       ctx.restore();
-      ctx.font = `bold ${height / 5}px Plus Jakarta Sans, sans-serif`;
+      ctx.font = `bold ${height / 5}px Roboto, sans-serif`;
       ctx.fillStyle = '#111827';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

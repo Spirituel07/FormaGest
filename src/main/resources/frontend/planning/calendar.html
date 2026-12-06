@@ -2,84 +2,171 @@
 <html lang="fr"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/base}">
 <head><title>Planning</title></head>
 <body>
 
 <th:block layout:fragment="breadcrumb">Planning</th:block>
 
+<th:block layout:fragment="styles">
+<style>
+  .fc { font-family: 'Roboto', sans-serif !important; }
+  .fc .fc-col-header-cell-cushion {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.65rem 0;
+  }
+  .fc .fc-daygrid-day-number {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #475569;
+    padding: 0.5rem;
+  }
+  .fc .fc-day-today {
+    background-color: #f8fafc !important;
+  }
+  .fc .fc-day-today .fc-daygrid-day-number {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-radius: 9999px;
+    width: 1.65rem;
+    height: 1.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.35rem;
+  }
+  .fc-theme-standard td, .fc-theme-standard th {
+    border-color: #f1f5f9 !important;
+  }
+  .fc-daygrid-event {
+    border-radius: 0.5rem !important;
+    padding: 2px 6px !important;
+    font-size: 0.72rem !important;
+    font-weight: 500 !important;
+    border-width: 0 0 0 3px !important;
+    margin: 2px 4px !important;
+  }
+</style>
+</th:block>
+
 <div layout:fragment="content">
 
   <!-- En-tête -->
-  <div class="flex items-start justify-between mb-6">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Planning</h1>
-      <p class="text-sm text-gray-500 mt-0.5">Une vue d'ensemble pour coordonner vos sessions et vos équipes.</p>
+      <h1 class="text-2xl font-bold text-slate-900">Planning</h1>
+      <p class="text-sm text-slate-500 mt-1">Une vue d'ensemble pour coordonner vos sessions et vos équipes.</p>
     </div>
-    <div class="flex gap-2">
-      <button class="px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2">
-        <i class="bi bi-download"></i> Exporter
-      </button>
-      <a href="/sessions/new"
-         class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
+    <div class="flex items-center gap-2.5">
+      <a th:href="@{/sessions}"
+         class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl hover:bg-slate-50 transition">
+        <i class="bi bi-layers"></i> Liste des sessions
+      </a>
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/sessions/new}"
+         class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
         <i class="bi bi-plus-lg"></i> Créer une session
       </a>
     </div>
   </div>
 
-  <!-- Filtres -->
-  <div class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex items-center gap-4 flex-wrap">
+  <!-- Barre de contrôle du calendrier -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <div class="flex items-center gap-2">
-      <button id="btn-prev" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
-        <i class="bi bi-chevron-left"></i>
+      <button id="btn-prev" type="button" class="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600">
+        <i class="bi bi-chevron-left text-xs"></i>
       </button>
-      <span id="current-month" class="font-bold text-gray-900 text-sm min-w-32 text-center"></span>
-      <button id="btn-next" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
-        <i class="bi bi-chevron-right"></i>
+      <span id="current-month" class="font-bold text-slate-900 text-lg min-w-40 text-center capitalize"></span>
+      <button id="btn-next" type="button" class="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600">
+        <i class="bi bi-chevron-right text-xs"></i>
       </button>
-      <button id="btn-today" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+      <button id="btn-today" type="button" class="ml-2 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50">
         Aujourd'hui
       </button>
     </div>
 
-    <div class="ml-auto flex gap-2">
-      <button id="btn-month" onclick="switchView('dayGridMonth')"
-              class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white">
-        Mois
-      </button>
-      <button id="btn-week" onclick="switchView('timeGridWeek')"
-              class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">
-        Semaine
-      </button>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <select id="filter-formateur" onchange="calendar.refetchEvents()"
+              class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none">
+        <option value="">Tous les formateurs</option>
+        <option th:each="f : ${formateurs}" th:value="${f.id}" th:text="${f.nomComplet()}"></option>
+      </select>
+      <select id="filter-lieu" onchange="calendar.refetchEvents()"
+              class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none">
+        <option value="">Tous les lieux</option>
+        <option th:each="l : ${lieux}" th:value="${l}" th:text="${l}"></option>
+      </select>
+      <div class="inline-flex border border-slate-200 rounded-xl p-0.5 bg-white">
+        <button id="btn-month" type="button" onclick="switchView('dayGridMonth')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700">
+          Mois
+        </button>
+        <button id="btn-week" type="button" onclick="switchView('timeGridWeek')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800">
+          Semaine
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- Calendrier -->
-  <div class="bg-white border border-gray-200 rounded-xl p-4">
-    <div id="calendar" style="min-height:600px"></div>
+  <div class="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+    <div id="calendar" style="min-height:560px"></div>
   </div>
 
-  <!-- Légende -->
-  <div class="flex items-center gap-6 mt-3 text-xs text-gray-500">
-    <span class="flex items-center gap-1.5">
-      <span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Présentiel
-    </span>
-    <span class="flex items-center gap-1.5">
-      <span class="w-3 h-3 rounded-sm bg-green-500 inline-block"></span> À distance
-    </span>
+  <!-- Légende + résumé -->
+  <div class="flex flex-wrap items-center justify-between gap-2 mt-3.5 text-xs text-slate-500">
+    <div class="flex items-center gap-5">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span> Présentiel
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span> À distance
+      </span>
+    </div>
+    <div id="calendar-summary" class="text-slate-400"></div>
+  </div>
+
+  <!-- Bandeau session mise en avant -->
+  <div id="today-banner" th:if="${!#lists.isEmpty(upcomingSessions)}" th:with="first=${upcomingSessions[0]}"
+       class="mt-4 bg-white border border-slate-200/80 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3.5">
+      <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm flex-shrink-0">
+        <i class="bi bi-calendar-event"></i>
+      </div>
+      <div>
+        <div class="text-xs font-bold text-slate-900">
+          Prochaine session · <span th:text="${first.formation.titre}">Excel avancé</span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-0.5">
+          <span th:text="${first.formateur != null ? first.formateur.nomComplet() : 'Non assigné'}">Sophie Laurent</span>
+          · <span th:text="${first.lieu ?: '—'}">Paris</span>
+          · <span th:text="${#temporals.format(first.dateDebut, 'dd MMM yyyy')}"></span>
+          · <span th:text="${first.nbInscritsValides + ' participants'}"></span>
+        </div>
+      </div>
+    </div>
+    <a th:href="@{/presences/session/{id}(id=${first.id})}"
+       class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline">
+      Ouvrir la session <i class="bi bi-arrow-right"></i>
+    </a>
   </div>
 
   <!-- Popup détail session -->
   <div id="session-popup"
-       class="hidden fixed z-50 bg-white border border-gray-200 rounded-xl shadow-xl p-5 w-72"
+       class="hidden fixed z-50 bg-white border border-slate-200 rounded-2xl shadow-xl p-5 w-72"
        style="top:0;left:0">
-    <button onclick="closePopup()" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 p-1">
-      <i class="bi bi-x-lg"></i>
+    <button type="button" onclick="closePopup()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 p-1">
+      <i class="bi bi-x-lg text-xs"></i>
     </button>
     <div id="popup-content"></div>
     <a id="popup-link" href="#"
-       class="mt-3 block w-full text-center px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">
-      Ouvrir la session →
+       class="mt-4 block w-full text-center px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 transition">
+      Ouvrir la session <i class="bi bi-arrow-right"></i>
     </a>
   </div>
   <div id="popup-overlay" onclick="closePopup()" class="hidden fixed inset-0 z-40"></div>
@@ -97,53 +184,82 @@ document.addEventListener('DOMContentLoaded', () => {
   calendar = new FullCalendar.Calendar(calEl, {
     initialView: 'dayGridMonth',
     locale: 'fr',
-    headerToolbar: false, // on gère nous-mêmes les boutons
+    headerToolbar: false,
     height: 'auto',
-    firstDay: 1,          // semaine commence lundi
+    firstDay: 1,
 
     events: async (info, success, failure) => {
       try {
-        const start = new Date(info.startStr);
-        const mois  = start.getMonth() + 1;
-        const annee = start.getFullYear();
-        const res   = await fetch(`/api/v1/sessions/calendar?mois=${mois}&annee=${annee}`);
-        const data  = await res.json();
-        success(data);
-      } catch(e) {
+        const mid = new Date((new Date(info.startStr).getTime() + new Date(info.endStr).getTime()) / 2);
+        const mois = mid.getMonth() + 1;
+        const annee = mid.getFullYear();
+        const res = await fetch(`/api/v1/sessions/calendar?mois=${mois}&annee=${annee}`);
+        const raw = await res.json();
+
+        const formateurId = document.getElementById('filter-formateur').value;
+        const lieu = document.getElementById('filter-lieu').value;
+
+        const filtered = raw.filter(ev => {
+          const p = ev.extendedProps || {};
+          if (formateurId && String(p.formateurId) !== String(formateurId)) return false;
+          if (lieu && p.lieuNom !== lieu) return false;
+          return true;
+        }).map(ev => {
+          const p = ev.extendedProps || {};
+          const presentiel = p.presentiel !== false;
+          return {
+            ...ev,
+            backgroundColor: presentiel ? '#eff6ff' : '#ecfdf5',
+            borderColor: presentiel ? '#2563eb' : '#059669',
+            textColor: presentiel ? '#1d4ed8' : '#047857'
+          };
+        });
+
+        let totalDays = 0;
+        filtered.forEach(ev => {
+          const p = ev.extendedProps || {};
+          if (p.dateDebut && p.dateFin) {
+            const d1 = new Date(p.dateDebut);
+            const d2 = new Date(p.dateFin);
+            totalDays += Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+          }
+        });
+        document.getElementById('calendar-summary').textContent =
+          `${filtered.length} session${filtered.length > 1 ? 's' : ''} · ${totalDays} journée${totalDays > 1 ? 's' : ''} de formation`;
+
+        success(filtered);
+      } catch (e) {
         failure(e);
       }
     },
 
-    // Mise à jour du titre quand on change de mois/semaine
     datesSet(info) {
       const opts = { month: 'long', year: 'numeric' };
       document.getElementById('current-month').textContent =
         info.view.currentStart.toLocaleDateString('fr-FR', opts);
     },
 
-    // Clic sur un événement → popup
     eventClick(info) {
       info.jsEvent.preventDefault();
       const ev = info.event;
-      const p  = ev.extendedProps;
+      const p = ev.extendedProps;
 
       document.getElementById('popup-content').innerHTML = `
-        <h3 class="font-bold text-gray-900 text-sm mb-3">${ev.title}</h3>
-        <div class="space-y-1.5 text-xs text-gray-600">
-          <div class="flex items-center gap-2"><i class="bi bi-geo-alt text-blue-500"></i><span>${p.lieu || '—'}</span></div>
-          <div class="flex items-center gap-2"><i class="bi bi-person text-blue-500"></i><span>${p.formateur || '—'}</span></div>
-          <div class="flex items-center gap-2"><i class="bi bi-people text-blue-500"></i><span>Capacité : ${p.capacite} places</span></div>
-          <div class="flex items-center gap-2"><i class="bi bi-info-circle text-blue-500"></i>
+        <h3 class="font-bold text-slate-900 text-sm mb-3 pr-5">${ev.title}</h3>
+        <div class="space-y-2 text-xs text-slate-600">
+          <div class="flex items-center gap-2"><i class="bi bi-geo-alt text-blue-600"></i><span>${p.lieu || '—'}</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-person text-blue-600"></i><span>${p.formateur || '—'}</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-people text-blue-600"></i><span>${p.inscrits || 0} / ${p.capacite} inscrits</span></div>
+          <div class="flex items-center gap-2"><i class="bi bi-info-circle text-blue-600"></i>
             <span class="${statusColor(p.statut)} font-semibold">${statusLabel(p.statut)}</span>
           </div>
         </div>
       `;
-      document.getElementById('popup-link').href = '/sessions/' + p.sessionId;
+      document.getElementById('popup-link').href = '/presences/session/' + p.sessionId;
 
-      // Positionner le popup près du clic
       const popup = document.getElementById('session-popup');
       popup.style.left = Math.min(info.jsEvent.pageX + 10, window.innerWidth - 300) + 'px';
-      popup.style.top  = info.jsEvent.pageY + 'px';
+      popup.style.top = info.jsEvent.pageY + 'px';
       popup.classList.remove('hidden');
       document.getElementById('popup-overlay').classList.remove('hidden');
     }
@@ -152,7 +268,6 @@ document.addEventListener('DOMContentLoaded', () => {
   calendar.render();
   updateTitle();
 
-  // Boutons navigation
   document.getElementById('btn-prev').addEventListener('click', () => { calendar.prev(); updateTitle(); });
   document.getElementById('btn-next').addEventListener('click', () => { calendar.next(); updateTitle(); });
   document.getElementById('btn-today').addEventListener('click', () => { calendar.today(); updateTitle(); });
@@ -161,11 +276,11 @@ document.addEventListener('DOMContentLoaded', () => {
 function switchView(view) {
   calendar.changeView(view);
   document.getElementById('btn-month').className = view === 'dayGridMonth'
-    ? 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white'
-    : 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50';
+    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700'
+    : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800';
   document.getElementById('btn-week').className = view === 'timeGridWeek'
-    ? 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold bg-blue-600 text-white'
-    : 'px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50';
+    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700'
+    : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800';
   updateTitle();
 }
 
@@ -182,8 +297,8 @@ function closePopup() {
 }
 
 function statusColor(s) {
-  const map = { A_VENIR:'text-blue-600', EN_COURS:'text-amber-600', CONFIRMEE:'text-green-600', TERMINEE:'text-gray-500', ANNULEE:'text-red-500' };
-  return map[s] || 'text-gray-600';
+  const map = { A_VENIR:'text-slate-600', EN_COURS:'text-blue-600', CONFIRMEE:'text-emerald-600', TERMINEE:'text-slate-500', ANNULEE:'text-red-500' };
+  return map[s] || 'text-slate-600';
 }
 function statusLabel(s) {
   const map = { A_VENIR:'À venir', EN_COURS:'En cours', CONFIRMEE:'Confirmée', TERMINEE:'Terminée', ANNULEE:'Annulée' };

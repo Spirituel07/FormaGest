@@ -8,101 +8,255 @@
 <th:block layout:fragment="breadcrumb">Participants</th:block>
 
 <div layout:fragment="content">
-  <div class="flex items-start justify-between mb-6">
+  <!-- En-tête -->
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Participants</h1>
-      <p class="text-sm text-gray-500 mt-0.5">Les apprenants et leur parcours de formation.</p>
+      <h1 class="text-2xl font-bold text-slate-900">Participants</h1>
+      <p class="text-sm text-slate-500 mt-1">Centralisez les profils et suivez chaque parcours de formation.</p>
     </div>
-    <div class="flex gap-2" sec:authorize="hasRole('ADMIN')">
-      <button onclick="document.getElementById('modal-entreprise').classList.remove('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"><i class="bi bi-building"></i> Entreprise</button>
-      <button onclick="document.getElementById('modal-form').classList.remove('hidden')" class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700"><i class="bi bi-plus-lg"></i> Nouveau participant</button>
+    <div class="flex items-center gap-2.5" sec:authorize="hasRole('ADMIN')">
+      <button type="button" onclick="document.getElementById('modal-entreprise').classList.remove('hidden')"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl hover:bg-slate-50 transition">
+        <i class="bi bi-building"></i> Entreprise
+      </button>
+      <button type="button" onclick="document.getElementById('modal-form').classList.remove('hidden')"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
+        <i class="bi bi-person-plus"></i> Ajouter un participant
+      </button>
     </div>
   </div>
 
-  <form method="get" th:action="@{/participants}" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center">
-    <input type="text" name="search" th:value="${search}" placeholder="Nom ou e-mail…" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64">
-    <select name="entrepriseId" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
-      <option value="">Toutes entreprises</option>
+  <!-- Barre de filtres + compteur -->
+  <form method="get" th:action="@{/participants}" class="mb-5 flex flex-wrap gap-3 items-center">
+    <div class="relative flex-1 min-w-56 max-w-sm">
+      <i class="bi bi-search text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      <input type="text" name="search" th:value="${search}" placeholder="Rechercher un nom, un e-mail..."
+             class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+    </div>
+    <select name="entrepriseId" onchange="this.form.submit()"
+            class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <option value="">Toutes les entreprises</option>
       <option th:each="e : ${entreprises}" th:value="${e.id}" th:text="${e.nom}" th:selected="${e.id == entrepriseId}"></option>
     </select>
-    <select name="statut" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
-      <option value="">Tous statuts</option>
+    <select name="statut" onchange="this.form.submit()"
+            class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <option value="">Tous les statuts</option>
       <option value="ACTIF" th:selected="${currentStatut?.name() == 'ACTIF'}">Actif</option>
       <option value="INACTIF" th:selected="${currentStatut?.name() == 'INACTIF'}">Inactif</option>
     </select>
-    <button class="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg">Filtrer</button>
-    <a th:href="@{/participants}" class="text-sm text-gray-500 hover:underline">Réinitialiser</a>
+    <div class="ml-auto text-xs text-slate-400 font-medium"
+         th:text="${participants.totalElements + ' participants'}">248 participants</div>
   </form>
 
-  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-          <th class="text-left px-5 py-3">Participant</th><th class="text-left px-5 py-3">Entreprise</th>
-          <th class="text-left px-5 py-3">Ville</th><th class="text-left px-5 py-3">Formations</th><th class="text-left px-5 py-3">Statut</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr th:each="p : ${participants.content}" class="border-b border-gray-100 hover:bg-gray-50">
-          <td class="px-5 py-3.5">
-            <a th:href="@{/participants/{id}(id=${p.id})}" class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold" th:text="${p.initiales()}">AR</div>
-              <div><div class="font-semibold text-gray-900" th:text="${p.nomComplet()}">Amélie Robert</div><div class="text-xs text-gray-400" th:text="${p.email}"></div></div>
-            </a>
-          </td>
-          <td class="px-5 py-3.5 text-gray-600" th:text="${p.entrepriseNom ?: '—'}">Novatech</td>
-          <td class="px-5 py-3.5 text-gray-600" th:text="${p.ville ?: '—'}">Paris</td>
-          <td class="px-5 py-3.5 text-gray-600" th:text="${p.nbFormations}">0</td>
-          <td class="px-5 py-3.5">
-            <span th:if="${p.statut.name() == 'ACTIF'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">● Actif</span>
-            <span th:if="${p.statut.name() == 'INACTIF'}" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">● Inactif</span>
-          </td>
-        </tr>
-        <tr th:if="${#lists.isEmpty(participants.content)}"><td colspan="5" class="px-5 py-12 text-center text-gray-400">Aucun participant trouvé</td></tr>
-      </tbody>
-    </table>
-    <div class="px-5 py-3 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
-      <span th:text="${participants.totalElements + ' participant(s) · page ' + (participants.page + 1) + ' / ' + (participants.totalPages == 0 ? 1 : participants.totalPages)}"></span>
-      <div class="flex gap-1">
-        <a th:if="${!participants.first}" th:href="@{/participants(page=${participants.page - 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded">‹</a>
-        <a th:if="${!participants.last}" th:href="@{/participants(page=${participants.page + 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}" class="px-2.5 py-1 border border-gray-300 rounded">›</a>
+  <!-- Split Master-Detail -->
+  <div class="grid lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Liste des participants (gauche) -->
+    <div th:classappend="${selectedDossier != null ? 'lg:col-span-8' : 'lg:col-span-12'}"
+         class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <span class="font-bold text-slate-900 text-base">Tous les participants</span>
+        <span class="text-xs text-slate-400">Tri : activité récente</span>
       </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <th class="text-left px-6 py-3">Participant</th>
+              <th class="text-left px-4 py-3">Entreprise</th>
+              <th class="text-left px-4 py-3">Formations</th>
+              <th class="text-left px-4 py-3">Statut</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="p : ${participants.content}"
+                th:classappend="${selectedId != null and selectedId == p.id ? 'bg-blue-50/60' : 'hover:bg-slate-50/70'}"
+                class="border-b border-slate-100 last:border-0 transition">
+              <td class="px-6 py-3.5">
+                <a th:href="@{/participants(page=${participants.page},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut},selectedId=${p.id})}"
+                   class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0"
+                       th:text="${p.initiales()}">AR</div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 truncate" th:text="${p.nomComplet()}">Amélie Robert</div>
+                    <div class="text-xs text-slate-400 truncate" th:text="${p.email}">amelie.robert@novatech.fr</div>
+                  </div>
+                </a>
+              </td>
+              <td class="px-4 py-3.5 text-slate-600 text-xs" th:text="${p.entrepriseNom ?: '—'}">Novatech</td>
+              <td class="px-4 py-3.5 text-slate-700 text-xs font-medium" th:text="${p.nbFormations}">3</td>
+              <td class="px-4 py-3.5">
+                <span th:if="${p.statut.name() == 'ACTIF'}"
+                      class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Actif
+                </span>
+                <span th:if="${p.statut.name() == 'INACTIF'}"
+                      class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactif
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-right">
+                <a th:href="@{/participants(page=${participants.page},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut},selectedId=${p.id})}"
+                   class="p-1.5 text-slate-400 hover:text-blue-600 inline-block">
+                  <i class="bi bi-chevron-right text-xs"></i>
+                </a>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(participants.content)}">
+              <td colspan="5" class="px-6 py-12 text-center text-slate-400 text-sm">Aucun participant trouvé</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span th:text="${participants.totalElements == 0 ? 'Aucun participant' : (participants.page * participants.size + 1) + ' à ' + (participants.page * participants.size + participants.content.size()) + ' sur ' + participants.totalElements + ' participants'}">
+          1 à 8 sur 248 participants
+        </span>
+        <div class="flex items-center gap-1" th:if="${participants.totalPages > 0}">
+          <a th:if="${!participants.first}"
+             th:href="@{/participants(page=${participants.page - 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}"
+             class="w-7 h-7 flex items-center justify-center border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">
+            <i class="bi bi-chevron-left text-[10px]"></i>
+          </a>
+          <a th:each="pIdx : ${#numbers.sequence(0, participants.totalPages - 1)}"
+             th:href="@{/participants(page=${pIdx},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}"
+             th:text="${pIdx + 1}"
+             th:classappend="${pIdx == participants.page ? 'bg-blue-600 text-white border-blue-600' : 'text-slate-600 border-slate-200 hover:bg-slate-50'}"
+             class="w-7 h-7 flex items-center justify-center border rounded-lg font-medium text-xs">1</a>
+          <a th:if="${!participants.last}"
+             th:href="@{/participants(page=${participants.page + 1},search=${search},entrepriseId=${entrepriseId},statut=${currentStatut})}"
+             class="w-7 h-7 flex items-center justify-center border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">
+            <i class="bi bi-chevron-right text-[10px]"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dossier participant (droite) -->
+    <div th:if="${selectedDossier != null}" th:with="sp=${selectedDossier.participant}"
+         class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <span class="font-bold text-slate-900 text-base">Dossier participant</span>
+        <a th:href="@{/participants/{id}(id=${sp.id})}" class="text-slate-400 hover:text-slate-600" title="Ouvrir en pleine page">
+          <i class="bi bi-arrows-angle-expand text-xs"></i>
+        </a>
+      </div>
+
+      <div class="text-center pb-5 border-b border-slate-100">
+        <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-lg font-bold mx-auto"
+             th:text="${sp.initiales()}">AR</div>
+        <h2 class="font-bold text-slate-900 text-lg mt-3" th:text="${sp.nomComplet()}">Amélie Robert</h2>
+        <p class="text-xs text-slate-400 mt-0.5" th:text="${sp.entrepriseNom ?: 'Apprenant indépendant'}">Novatech</p>
+        <div class="mt-3">
+          <span th:if="${sp.statut.name() == 'ACTIF'}"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Participant actif
+          </span>
+          <span th:if="${sp.statut.name() == 'INACTIF'}"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Participant inactif
+          </span>
+        </div>
+      </div>
+
+      <div class="py-4 border-b border-slate-100 space-y-2.5 text-xs text-slate-600">
+        <div class="flex items-center gap-2.5">
+          <i class="bi bi-envelope text-slate-400"></i>
+          <span class="truncate" th:text="${sp.email}">amelie.robert@novatech.fr</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <i class="bi bi-telephone text-slate-400"></i>
+          <span th:text="${sp.telephone ?: '—'}">06 72 45 18 90</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <i class="bi bi-geo-alt text-slate-400"></i>
+          <span th:text="${sp.ville ?: '—'}">Paris</span>
+        </div>
+      </div>
+
+      <div class="py-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-bold text-slate-900 text-xs">Historique de formation</span>
+          <span class="text-[11px] text-slate-400" th:text="${#lists.size(selectedDossier.historique) + ' formations'}">3 formations</span>
+        </div>
+        <div class="space-y-2.5">
+          <div th:each="h : ${selectedDossier.historique}"
+               class="flex items-start gap-3 bg-slate-50/80 border border-slate-100 rounded-xl p-3">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs flex-shrink-0"
+                 th:classappend="${h.resultat != null and h.resultat.name() == 'REUSSITE' ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'}">
+              <i th:class="${h.resultat != null and h.resultat.name() == 'REUSSITE' ? 'bi bi-check-lg' : 'bi bi-book'}"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-800 truncate" th:text="${h.formationTitre}">Excel avancé</div>
+              <div class="text-[11px] text-slate-400 mt-0.5"
+                   th:text="${#temporals.format(h.dateDebut, 'dd MMM yyyy')}">9-10 nov. 2026</div>
+              <div class="text-[11px] font-medium mt-0.5"
+                   th:classappend="${h.resultat != null and h.resultat.name() == 'REUSSITE' ? 'text-emerald-600' : 'text-blue-600'}"
+                   th:text="${h.resultat != null ? (h.resultat.name() == 'REUSSITE' ? 'Réussite' : h.resultat) + (h.note != null ? ' · ' + h.note + '/20' : '') : h.inscriptionStatut}">En cours</div>
+            </div>
+          </div>
+          <div th:if="${#lists.isEmpty(selectedDossier.historique)}" class="text-xs text-slate-400 text-center py-4">
+            Aucune formation suivie pour le moment.
+          </div>
+        </div>
+      </div>
+
+      <a th:href="@{/participants/{id}(id=${sp.id})}"
+         class="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+        <i class="bi bi-pencil"></i> Modifier le profil
+      </a>
     </div>
   </div>
 
-  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <form th:action="@{/participants}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3">
-      <h2 class="font-bold text-lg">Nouveau participant</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <input name="firstName" placeholder="Prénom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-        <input name="lastName" placeholder="Nom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+  <!-- Modale Nouveau participant -->
+  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <form th:action="@{/participants}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="font-bold text-lg text-slate-900">Nouveau participant</h2>
+        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
-      <input name="email" type="email" placeholder="E-mail *" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-      <input name="password" type="password" minlength="8" placeholder="Mot de passe provisoire * (8 car. min.)" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-      <select name="entrepriseId" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <div class="grid grid-cols-2 gap-3">
+        <input name="firstName" placeholder="Prénom *" required class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+        <input name="lastName" placeholder="Nom *" required class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      </div>
+      <input name="email" type="email" placeholder="E-mail *" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <input name="password" type="password" minlength="8" placeholder="Mot de passe provisoire * (8 car. min.)" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <select name="entrepriseId" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-white">
         <option value="">— Entreprise —</option>
         <option th:each="e : ${entreprises}" th:value="${e.id}" th:text="${e.nom}"></option>
       </select>
       <div class="grid grid-cols-2 gap-3">
-        <input name="telephone" placeholder="Téléphone" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-        <input name="ville" placeholder="Ville" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <input name="telephone" placeholder="Téléphone" class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+        <input name="ville" placeholder="Ville" class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
-        <button class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Enregistrer</button>
+        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-xl text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700">Enregistrer</button>
       </div>
     </form>
   </div>
 
-  <div id="modal-entreprise" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <form th:action="@{/participants/entreprises}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-3">
-      <h2 class="font-bold text-lg">Nouvelle entreprise</h2>
-      <input name="nom" placeholder="Nom *" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-      <input name="secteur" placeholder="Secteur" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-      <input name="ville" placeholder="Ville" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+  <!-- Modale Nouvelle entreprise -->
+  <div id="modal-entreprise" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <form th:action="@{/participants/entreprises}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-3 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="font-bold text-lg text-slate-900">Nouvelle entreprise</h2>
+        <button type="button" onclick="document.getElementById('modal-entreprise').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <input name="nom" placeholder="Nom *" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <input name="secteur" placeholder="Secteur" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <input name="ville" placeholder="Ville" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('modal-entreprise').classList.add('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
-        <button class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Ajouter</button>
+        <button type="button" onclick="document.getElementById('modal-entreprise').classList.add('hidden')" class="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-xl text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700">Ajouter</button>
       </div>
     </form>
   </div>

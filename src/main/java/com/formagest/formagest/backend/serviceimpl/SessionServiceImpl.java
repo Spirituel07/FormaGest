@@ -87,18 +87,28 @@ public class SessionServiceImpl implements SessionService {
         // Couleur : bleu = présentiel, vert = à distance
         boolean presentiel = s.getFormation() != null &&
             s.getFormation().getFormat() == FormatFormation.PRESENTIEL;
-        String color = presentiel ? "#3b82f6" : "#22c55e";
+        String color = presentiel ? "#2563eb" : "#059669";
 
-        String title = (s.getFormation() != null ? s.getFormation().getTitre() : s.getCode())
-            + (s.getLieu() != null ? " · " + s.getLieu() : "");
+        String titreFormation = s.getFormation() != null ? s.getFormation().getTitre() : s.getCode();
+        String title = titreFormation + (s.getLieu() != null ? " · " + s.getLieu() : "");
+        long inscritsValides = inscriptionRepository.countBySessionIdAndStatut(s.getId(), StatutInscription.VALIDEE);
 
         Map<String, Object> props = new LinkedHashMap<>();
-        props.put("sessionId",  s.getId());
-        props.put("code",       s.getCode());
-        props.put("lieu",       s.getLieu() != null ? s.getLieu() + (s.getSalle() != null ? ", " + s.getSalle() : "") : "—");
-        props.put("capacite",   s.getCapaciteMax());
-        props.put("statut",     s.getStatut().name());
-        props.put("formateur",  s.getFormateur() != null ?
+        props.put("sessionId",      s.getId());
+        props.put("code",           s.getCode());
+        props.put("formationTitre", titreFormation);
+        props.put("lieu",           s.getLieu() != null ? s.getLieu() + (s.getSalle() != null ? ", " + s.getSalle() : "") : "—");
+        props.put("lieuNom",        s.getLieu() != null ? s.getLieu() : "");
+        props.put("capacite",       s.getCapaciteMax());
+        props.put("inscrits",       inscritsValides);
+        props.put("statut",         s.getStatut().name());
+        props.put("presentiel",     presentiel);
+        props.put("dateDebut",      s.getDateDebut().toString());
+        props.put("dateFin",        s.getDateFin().toString());
+        props.put("heureDebut",     s.getHeureDebut() != null ? s.getHeureDebut().toString() : "09:00");
+        props.put("heureFin",       s.getHeureFin() != null ? s.getHeureFin().toString() : "17:00");
+        props.put("formateurId",    s.getFormateur() != null ? s.getFormateur().getId() : null);
+        props.put("formateur",      s.getFormateur() != null ?
             s.getFormateur().getUser().getFirstName() + " " + s.getFormateur().getUser().getLastName() : "—");
 
         Map<String, Object> event = new LinkedHashMap<>();

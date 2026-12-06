@@ -59,6 +59,40 @@ public class FormationController extends BaseMvcController {
         return "formations/list";
     }
 
+    // ── Export CSV ───────────────────────────────────────────
+    @GetMapping("/export")
+    public org.springframework.http.ResponseEntity<byte[]> export(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long categorieId,
+            @RequestParam(required = false) Long formateurId,
+            @RequestParam(required = false) StatutFormation statut) {
+        var rows = formationService.search(search, categorieId, formateurId, statut,
+                PageRequest.of(0, 10000, Sort.by("titre"))).content();
+        StringBuilder sb = new StringBuilder("\uFEFF");
+        sb.append("Code;Titre;Catégorie;Durée (h);Prix HT (€);Formateur;Format;Statut\r\n");
+        for (var f : rows) {
+            sb.append(csv(f.code())).append(';')
+              .append(csv(f.titre())).append(';')
+              .append(csv(f.categorieNom())).append(';')
+              .append(csv(f.dureeHeures())).append(';')
+              .append(csv(f.prixHt())).append(';')
+              .append(csv(f.formateurNom())).append(';')
+              .append(csv(f.format())).append(';')
+              .append(csv(f.statut())).append("\r\n");
+        }
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"formations.csv\"")
+                .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .body(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static String csv(Object v) {
+        if (v == null) return "";
+        String s = v.toString().replace("\r", " ").replace("\n", " ");
+        if (!s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0) s = "'" + s;
+        return "\"" + s.replace("\"", "\"\"") + "\"";
+    }
+
     // ── Détail ───────────────────────────────────────────────
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model, RedirectAttributes flash) {

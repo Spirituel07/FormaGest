@@ -11,172 +11,235 @@
 <div layout:fragment="content">
 
   <!-- En-tête -->
-  <div class="flex items-start justify-between mb-6">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Inscriptions</h1>
-      <p class="text-sm text-gray-500 mt-0.5">Gérez les demandes et accompagnez vos participants jusqu'à la session.</p>
+      <h1 class="text-2xl font-bold text-slate-900">Inscriptions</h1>
+      <p class="text-sm text-slate-500 mt-1">Gérez les demandes et accompagnez vos participants jusqu'à la session.</p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2.5">
       <a th:href="@{/inscriptions/export(statut=${currentStatut})}"
-         class="px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2">
-        <i class="bi bi-download"></i> Exporter (CSV)
+         class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl hover:bg-slate-50 transition">
+        <i class="bi bi-download"></i> Exporter
       </a>
-      <button onclick="document.getElementById('modal-inscr').classList.remove('hidden')"
-              class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
+      <button type="button" onclick="document.getElementById('modal-inscr').classList.remove('hidden')"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
         <i class="bi bi-plus-lg"></i> Nouvelle inscription
       </button>
     </div>
   </div>
 
   <!-- Tabs statut -->
-  <div class="flex gap-1 border-b border-gray-200 mb-5">
-    <a th:href="@{/inscriptions}"
-       th:classappend="${currentStatut == null ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500 hover:text-gray-700'}"
-       class="px-4 py-2.5 text-sm -mb-px">
-      Toutes (<span th:text="${inscriptions.totalElements}">0</span>)
+  <div class="flex gap-6 border-b border-slate-200 mb-5 text-sm">
+    <a th:href="@{/inscriptions(search=${search},formationId=${formationId},mois=${mois})}"
+       th:classappend="${currentStatut == null ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
+       class="pb-3 -mb-px transition">
+      Toutes (<span th:text="${countToutes}">0</span>)
     </a>
-    <a th:href="@{/inscriptions(statut='VALIDEE')}"
-       th:classappend="${currentStatut?.name() == 'VALIDEE' ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500 hover:text-gray-700'}"
-       class="px-4 py-2.5 text-sm -mb-px">Validées</a>
-    <a th:href="@{/inscriptions(statut='EN_ATTENTE')}"
-       th:classappend="${currentStatut?.name() == 'EN_ATTENTE' ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500 hover:text-gray-700'}"
-       class="px-4 py-2.5 text-sm -mb-px">En attente</a>
-    <a th:href="@{/inscriptions(statut='ANNULEE')}"
-       th:classappend="${currentStatut?.name() == 'ANNULEE' ? ' border-b-2 border-blue-600 text-blue-700 font-semibold' : ' text-gray-500 hover:text-gray-700'}"
-       class="px-4 py-2.5 text-sm -mb-px">Annulées</a>
+    <a th:href="@{/inscriptions(statut='VALIDEE',search=${search},formationId=${formationId},mois=${mois})}"
+       th:classappend="${currentStatut?.name() == 'VALIDEE' ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
+       class="pb-3 -mb-px transition">
+      Validées (<span th:text="${countValidees}">0</span>)
+    </a>
+    <a th:href="@{/inscriptions(statut='EN_ATTENTE',search=${search},formationId=${formationId},mois=${mois})}"
+       th:classappend="${currentStatut?.name() == 'EN_ATTENTE' ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
+       class="pb-3 -mb-px transition">
+      En attente (<span th:text="${countEnAttente}">0</span>)
+    </a>
+    <a th:href="@{/inscriptions(statut='ANNULEE',search=${search},formationId=${formationId},mois=${mois})}"
+       th:classappend="${currentStatut?.name() == 'ANNULEE' ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
+       class="pb-3 -mb-px transition">
+      Annulées (<span th:text="${countAnnulees}">0</span>)
+    </a>
   </div>
 
-  <!-- Tableau -->
-  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="border-b border-gray-200 bg-gray-50">
-          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Participant</th>
-          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Formation / Session</th>
-          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Inscrit le</th>
-          <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Statut</th>
-          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr th:each="i : ${inscriptions.content}"
-            class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+  <!-- Carte unifiée filtres + tableau + pagination -->
+  <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
 
-          <!-- Participant -->
-          <td class="px-5 py-3.5">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0"
-                   th:text="${#strings.substring(i.participantNom,0,1)}">A</div>
-              <div>
-                <div class="font-semibold text-gray-900" th:text="${i.participantNom}">Amélie Robert</div>
-                <div class="text-xs text-gray-400" th:text="${i.entrepriseNom ?: i.participantEmail}">Novatech</div>
+    <!-- Filtres -->
+    <form method="get" th:action="@{/inscriptions}" class="p-4 border-b border-slate-100 flex flex-wrap gap-3 items-center">
+      <div class="relative flex-1 min-w-52">
+        <i class="bi bi-search text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input type="text" name="search" th:value="${search}" placeholder="Rechercher un participant..."
+               class="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      </div>
+      <select name="formationId" onchange="this.form.submit()"
+              class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+        <option value="">Toutes les formations</option>
+        <option th:each="f : ${formationsList}" th:value="${f.id}" th:text="${f.titre}" th:selected="${f.id == formationId}"></option>
+      </select>
+      <input type="month" name="mois" th:value="${mois}" onchange="this.form.submit()"
+             class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <select name="statut" onchange="this.form.submit()"
+              class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+        <option value="">Tous les statuts</option>
+        <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}" th:selected="${s == currentStatut}"></option>
+      </select>
+      <button type="submit" title="Filtrer"
+              class="p-2 border border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition">
+        <i class="bi bi-sliders"></i>
+      </button>
+    </form>
+
+    <!-- Tableau -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <th class="text-left px-6 py-3">Participant</th>
+            <th class="text-left px-6 py-3">Formation / Session</th>
+            <th class="text-left px-6 py-3">Inscrit le</th>
+            <th class="text-left px-6 py-3">Statut</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="i : ${inscriptions.content}"
+              class="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition">
+
+            <!-- Participant -->
+            <td class="px-6 py-3.5">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0"
+                     th:text="${#strings.substring(i.participantNom,0,1)}">A</div>
+                <div>
+                  <div class="font-semibold text-slate-900" th:text="${i.participantNom}">Amélie Robert</div>
+                  <div class="text-xs text-slate-400" th:text="${i.entrepriseNom ?: i.participantEmail}">Novatech</div>
+                </div>
               </div>
-            </div>
-          </td>
+            </td>
 
-          <!-- Formation/Session -->
-          <td class="px-5 py-3.5">
-            <div class="font-medium text-gray-900" th:text="${i.formationTitre}">Excel avancé</div>
-            <div class="text-xs text-gray-400"
-                 th:text="${#temporals.format(i.sessionDateDebut, 'dd MMM yyyy') + ' · ' + (i.sessionLieu ?: '—')}">
-              9-10 nov. 2026 · Paris
-            </div>
-          </td>
+            <!-- Formation/Session -->
+            <td class="px-6 py-3.5">
+              <div class="font-medium text-slate-900" th:text="${i.formationTitre}">Excel avancé</div>
+              <div class="text-xs text-slate-400 mt-0.5"
+                   th:text="${#temporals.format(i.sessionDateDebut, 'dd MMM yyyy') + ' · ' + (i.sessionLieu ?: '—')}">
+                9-10 nov. 2026 · Paris
+              </div>
+            </td>
 
-          <!-- Date -->
-          <td class="px-5 py-3.5 text-gray-500 text-xs"
-              th:text="${#temporals.format(i.dateInscription, 'dd MMM yyyy')}">26 oct. 2026</td>
+            <!-- Date -->
+            <td class="px-6 py-3.5 text-slate-500 text-xs"
+                th:text="${#temporals.format(i.dateInscription, 'dd MMM yyyy')}">26 oct. 2026</td>
 
-          <!-- Statut -->
-          <td class="px-5 py-3.5">
-            <span th:switch="${i.statut.name()}"
-                  class="text-xs font-semibold px-2.5 py-1 rounded-full">
-              <span th:case="'VALIDEE'"    class="bg-green-100 text-green-700">● Validée</span>
-              <span th:case="'EN_ATTENTE'" class="bg-amber-100 text-amber-700">● En attente</span>
-              <span th:case="'ANNULEE'"    class="bg-red-100 text-red-700">● Annulée</span>
-            </span>
-          </td>
-
-          <!-- Actions -->
-          <td class="px-5 py-3.5">
-            <div class="flex items-center justify-end gap-2">
-              <!-- Bouton Valider (uniquement pour EN_ATTENTE) -->
-              <button th:if="${i.statut.name() == 'EN_ATTENTE'}"
-                      th:data-id="${i.id}"
-                      onclick="valider(this.dataset.id)"
-                      class="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 flex items-center gap-1">
-                <i class="bi bi-check-lg"></i> Valider
-              </button>
-
-              <!-- Bouton Voir -->
+            <!-- Statut -->
+            <td class="px-6 py-3.5">
               <span th:if="${i.statut.name() == 'VALIDEE'}"
-                    class="text-xs text-gray-500 font-medium">Voir le dossier</span>
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Validée
+              </span>
+              <span th:if="${i.statut.name() == 'EN_ATTENTE'}"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> En attente
+              </span>
+              <span th:if="${i.statut.name() == 'ANNULEE'}"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Annulée
+              </span>
+            </td>
 
-              <!-- Bouton Annuler -->
-              <button th:if="${i.statut.name() != 'ANNULEE'}"
-                      th:data-id="${i.id}"
-                      onclick="annuler(this.dataset.id)"
-                      class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition"
-                      title="Annuler l'inscription">
-                <i class="bi bi-x-circle"></i>
-              </button>
-            </div>
-          </td>
-        </tr>
+            <!-- Actions -->
+            <td class="px-6 py-3.5">
+              <div class="flex items-center justify-end gap-2">
+                <button th:if="${i.statut.name() == 'EN_ATTENTE'}"
+                        type="button"
+                        th:data-id="${i.id}"
+                        onclick="valider(this.dataset.id)"
+                        class="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition">
+                  Valider
+                </button>
 
-        <!-- État vide -->
-        <tr th:if="${#lists.isEmpty(inscriptions.content)}">
-          <td colspan="5" class="px-5 py-12 text-center text-gray-400 text-sm">
-            <i class="bi bi-clipboard-x text-3xl block mb-2 opacity-30"></i>
-            Aucune inscription trouvée
-          </td>
-        </tr>
-      </tbody>
-    </table>
+                <a th:if="${i.statut.name() == 'VALIDEE'}"
+                   th:href="@{/participants/{id}(id=${i.participantId})}"
+                   class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50 transition">
+                  Voir le dossier
+                </a>
+
+                <a th:if="${i.statut.name() == 'ANNULEE'}"
+                   th:href="@{/participants/{id}(id=${i.participantId})}"
+                   class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50 transition">
+                  Détails
+                </a>
+
+                <button th:if="${i.statut.name() != 'ANNULEE'}"
+                        type="button"
+                        th:data-id="${i.id}"
+                        onclick="annuler(this.dataset.id)"
+                        class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                        title="Annuler l'inscription">
+                  <i class="bi bi-x-circle"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- État vide -->
+          <tr th:if="${#lists.isEmpty(inscriptions.content)}">
+            <td colspan="5" class="px-6 py-12 text-center text-slate-400 text-sm">
+              <i class="bi bi-clipboard-x text-3xl block mb-2 opacity-30"></i>
+              Aucune inscription trouvée
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <!-- Pagination -->
-    <div class="px-5 py-3 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
-      <span th:text="'Affichage de 1 à ' + ${inscriptions.content.size()} + ' sur ' + ${inscriptions.totalElements} + ' inscriptions'">1 à 8 sur 84</span>
-      <div class="flex gap-1">
+    <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <span th:text="${inscriptions.totalElements == 0 ? 'Aucune inscription' : 'Affichage de ' + (inscriptions.page * inscriptions.size + 1) + ' à ' + (inscriptions.page * inscriptions.size + inscriptions.content.size()) + ' sur ' + inscriptions.totalElements + ' inscriptions'}">
+        Affichage de 1 à 8 sur 84 inscriptions
+      </span>
+      <div class="flex items-center gap-1" th:if="${inscriptions.totalPages > 0}">
         <a th:if="${!inscriptions.first}"
-           th:href="@{/inscriptions(page=${inscriptions.page - 1})}"
-           class="px-2.5 py-1 border border-gray-300 rounded hover:bg-gray-50">‹</a>
-        <span class="px-2.5 py-1 bg-blue-600 text-white rounded"
-              th:text="${inscriptions.page + 1}">1</span>
+           th:href="@{/inscriptions(page=${inscriptions.page - 1},statut=${currentStatut},search=${search},formationId=${formationId},mois=${mois})}"
+           class="w-7 h-7 flex items-center justify-center border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">
+          <i class="bi bi-chevron-left text-[10px]"></i>
+        </a>
+        <a th:each="pIdx : ${#numbers.sequence(0, inscriptions.totalPages - 1)}"
+           th:href="@{/inscriptions(page=${pIdx},statut=${currentStatut},search=${search},formationId=${formationId},mois=${mois})}"
+           th:text="${pIdx + 1}"
+           th:classappend="${pIdx == inscriptions.page ? 'bg-blue-600 text-white border-blue-600' : 'text-slate-600 border-slate-200 hover:bg-slate-50'}"
+           class="w-7 h-7 flex items-center justify-center border rounded-lg font-medium text-xs">1</a>
         <a th:if="${!inscriptions.last}"
-           th:href="@{/inscriptions(page=${inscriptions.page + 1})}"
-           class="px-2.5 py-1 border border-gray-300 rounded hover:bg-gray-50">›</a>
+           th:href="@{/inscriptions(page=${inscriptions.page + 1},statut=${currentStatut},search=${search},formationId=${formationId},mois=${mois})}"
+           class="w-7 h-7 flex items-center justify-center border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">
+          <i class="bi bi-chevron-right text-[10px]"></i>
+        </a>
       </div>
     </div>
   </div>
 
   <!-- Modale : nouvelle inscription -->
-  <div id="modal-inscr" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <form onsubmit="creerInscription(event)" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3">
-      <h2 class="font-bold text-lg text-gray-900">Nouvelle inscription</h2>
+  <div id="modal-inscr" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <form onsubmit="creerInscription(event)" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="font-bold text-lg text-slate-900">Nouvelle inscription</h2>
+        <button type="button" onclick="document.getElementById('modal-inscr').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Participant *</label>
-        <select id="inscr-participant" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Participant *</label>
+        <select id="inscr-participant" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-white">
           <option value="">— Choisir —</option>
           <option th:each="p : ${participantsList}" th:value="${p.id}" th:text="${p.nomComplet() + ' (' + p.email + ')'}"></option>
         </select>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Session *</label>
-        <select id="inscr-session" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Session *</label>
+        <select id="inscr-session" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-white">
           <option value="">— Choisir —</option>
           <option th:each="s : ${sessionsList}" th:value="${s.id}"
                   th:text="${s.formation.titre + ' · ' + s.code + ' (' + #temporals.format(s.dateDebut, 'dd MMM yyyy') + ')'}"></option>
         </select>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Notes</label>
-        <textarea id="inscr-notes" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Notes</label>
+        <textarea id="inscr-notes" rows="2" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm"></textarea>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="document.getElementById('modal-inscr').classList.add('hidden')"
-                class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
-        <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">Enregistrer</button>
+                class="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-xl text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700">Enregistrer</button>
       </div>
     </form>
   </div>
@@ -197,7 +260,7 @@
 
   async function annuler(id) {
     const motif = prompt('Motif d\'annulation (optionnel) :');
-    if (motif === null) return; // Annuler la popup
+    if (motif === null) return;
     const url = `/api/v1/inscriptions/${id}/annuler${motif ? '?motif=' + encodeURIComponent(motif) : ''}`;
     const res = await fetch(url, { method: 'POST' });
     if (res.ok) window.location.reload();

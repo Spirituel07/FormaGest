@@ -96,6 +96,12 @@ public class SessionGestionController extends BaseMvcController {
         }
     }
 
+    // ── Ouverture d'une session (feuille de présence & évaluations) ──
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id) {
+        return "redirect:/presences/session/" + id;
+    }
+
     // ── Modification ─────────────────────────────────────────
     @GetMapping("/{id}/edit")
     @PreAuthorize("hasRole('ADMIN')")

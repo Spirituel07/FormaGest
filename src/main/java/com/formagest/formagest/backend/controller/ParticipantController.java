@@ -32,15 +32,31 @@ public class ParticipantController extends BaseMvcController {
     public String list(@RequestParam(required = false) String search,
                        @RequestParam(required = false) Long entrepriseId,
                        @RequestParam(required = false) StatutParticipant statut,
+                       @RequestParam(required = false) Long selectedId,
                        @RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "8") int size,
                        Model model) {
         var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
-        model.addAttribute("participants", participantService.search(search, entrepriseId, statut, pageable));
+        var participantsPage = participantService.search(search, entrepriseId, statut, pageable);
+        Long activeSelectedId = selectedId;
+        if (activeSelectedId == null && !participantsPage.content().isEmpty()) {
+            activeSelectedId = participantsPage.content().get(0).id();
+        }
+        Object selectedDossier = null;
+        if (activeSelectedId != null) {
+            try {
+                selectedDossier = participantService.dossier(activeSelectedId);
+            } catch (ResourceNotFoundException ignored) {
+                activeSelectedId = null;
+            }
+        }
+        model.addAttribute("participants", participantsPage);
         model.addAttribute("entreprises", entrepriseService.findAll());
         model.addAttribute("search", search);
         model.addAttribute("entrepriseId", entrepriseId);
         model.addAttribute("currentStatut", statut);
+        model.addAttribute("selectedId", activeSelectedId);
+        model.addAttribute("selectedDossier", selectedDossier);
         model.addAttribute("activePage", "participants");
         return "participants/list";
     }

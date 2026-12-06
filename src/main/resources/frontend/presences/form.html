@@ -3,209 +3,234 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/base}">
-<head><title>Présences &amp; Évaluations</title></head>
+<head><title>Présences et évaluations</title></head>
 <body>
 
-<th:block layout:fragment="breadcrumb">
-  <a th:href="@{/sessions}" class="hover:text-gray-700">Sessions</a>
-  <span class="mx-1 text-gray-300">›</span>
-  Présences &amp; Évaluations
-</th:block>
+<th:block layout:fragment="breadcrumb">Présences et évaluations</th:block>
 
 <div layout:fragment="content">
 
-  <!-- En-tête session -->
-  <div class="bg-white border border-gray-200 rounded-xl p-5 mb-5 flex items-center justify-between flex-wrap gap-4">
-    <div class="flex items-center gap-4">
-      <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-        <i class="bi bi-collection text-blue-600 text-lg"></i>
-      </div>
-      <div>
-        <h1 class="font-extrabold text-gray-900"
-            th:text="${session.formation?.titre ?: session.code}">Gestion de projet agile</h1>
-        <div class="text-xs text-gray-400 mt-0.5">
-          <span th:text="${session.code}">AGI-0926</span>
-          <span class="mx-1">·</span>
-          <span th:text="${session.lieu}">Lyon, salle 2</span>
-          <span class="mx-1">·</span>
-          <span th:text="${session.formateur?.user?.firstName + ' ' + session.formateur?.user?.lastName}">Thomas Bernard</span>
-        </div>
-      </div>
+  <!-- En-tête de page -->
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Présences et évaluations</h1>
+      <p class="text-sm text-slate-500 mt-1">Validez les acquis et clôturez chaque parcours en toute confiance.</p>
     </div>
-
-    <div class="flex items-center gap-3">
-      <span class="text-xs font-semibold px-3 py-1.5 rounded-full"
-            th:classappend="${session.statut?.name() == 'TERMINEE' ? 'bg-gray-100 text-gray-600' : 'bg-amber-100 text-amber-700'}">
-        ● <span th:text="${session.statut?.name() == 'TERMINEE' ? 'Terminée' : 'En cours'}">Terminée</span>
-      </span>
-      <button onclick="sauvegarderTout()"
-              class="flex items-center gap-2 px-4 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50">
-        <i class="bi bi-floppy"></i> Enregistrer
+    <div class="flex items-center gap-2.5" th:if="${session != null}">
+      <button type="button" onclick="sauvegarderTout()"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl hover:bg-slate-50 transition">
+        <i class="bi bi-check-lg"></i> Enregistrer
       </button>
       <a th:href="@{'/api/v1/attestations/session/' + ${session.id} + '/generer'}"
-         class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
-        <i class="bi bi-award"></i> Exporter attestations
+         class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
+        <i class="bi bi-download"></i> Exporter attestation
       </a>
     </div>
   </div>
 
-  <!-- Stats rapides -->
-  <div class="grid grid-cols-4 gap-3 mb-5 text-sm">
-    <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
-      <div class="text-2xl font-black text-gray-900"
-           th:text="${presences.size()}">12</div>
-      <div class="text-xs text-gray-400 mt-0.5">Inscrits</div>
-    </div>
-    <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
-      <div class="text-2xl font-black text-green-600"
-           th:text="${presences.stream().filter(p -> p.present()).count()}">11</div>
-      <div class="text-xs text-gray-400 mt-0.5">Présents</div>
-    </div>
-    <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
-      <div class="text-2xl font-black text-red-500"
-           th:text="${presences.stream().filter(p -> !p.present()).count()}">1</div>
-      <div class="text-xs text-gray-400 mt-0.5">Absents</div>
-    </div>
-    <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
-      <div class="text-2xl font-black text-blue-600"
-           th:text="${evaluations.stream().filter(e -> e.resultat().name() == 'REUSSITE').count() + '/' + evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count()}">11/11</div>
-      <div class="text-xs text-gray-400 mt-0.5">Réussite</div>
-    </div>
+  <!-- État vide si aucune session -->
+  <div th:if="${session == null}" class="bg-white border border-slate-200/80 rounded-2xl p-12 text-center text-slate-400">
+    <i class="bi bi-layers text-3xl block mb-2 opacity-40"></i>
+    Aucune session disponible pour le moment.
   </div>
 
-  <!-- Panneaux côte à côte -->
-  <div class="grid grid-cols-2 gap-5">
+  <th:block th:if="${session != null}">
+    <!-- Bandeau session -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-5 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-11 h-11 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i class="bi bi-layers text-blue-600 text-lg"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-base"
+                th:text="${session.formation != null ? session.formation.titre : session.code}">Gestion de projet agile</h2>
+            <div class="text-xs text-slate-400 mt-0.5">
+              <span th:text="${session.code}">AGI-0926</span>
+              <span class="mx-1">·</span>
+              <span th:text="${#temporals.format(session.dateDebut, 'dd MMM') + ' - ' + #temporals.format(session.dateFin, 'dd MMM yyyy')}"></span>
+              <span class="mx-1">·</span>
+              <span th:text="${(session.lieu ?: '—') + (session.salle != null ? ', ' + session.salle : '')}">Lyon, salle 2</span>
+              <span class="mx-1">·</span>
+              <span th:text="${session.formateur != null ? session.formateur.nomComplet() : 'Non assigné'}">Thomas Bernard</span>
+            </div>
+          </div>
+        </div>
 
-    <!-- ══ PRÉSENCES ══ -->
-    <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-        <span class="font-bold text-gray-900 text-sm">Feuille de présence</span>
-        <span class="text-xs text-blue-600 font-semibold"
-              th:text="${presences.stream().filter(p -> p.present()).count() + '/' + presences.size()}">11 / 12</span>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full"
+                th:classappend="${session.statut.name() == 'TERMINEE' ? 'bg-emerald-50 text-emerald-700' : (session.statut.name() == 'EN_COURS' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700')}">
+            <span class="w-1.5 h-1.5 rounded-full"
+                  th:classappend="${session.statut.name() == 'TERMINEE' ? 'bg-emerald-500' : (session.statut.name() == 'EN_COURS' ? 'bg-blue-600' : 'bg-slate-500')}"></span>
+            <span th:text="${session.statut.name() == 'TERMINEE' ? 'Terminée' : (session.statut.name() == 'EN_COURS' ? 'En cours' : session.statut)}">Terminée</span>
+          </span>
+
+          <form method="get" th:action="@{/presences}">
+            <select name="sessionId" onchange="this.form.submit()"
+                    class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 focus:outline-none">
+              <option value="" disabled>Changer de session</option>
+              <option th:each="s : ${sessionsList}" th:value="${s.id}" th:selected="${s.id == session.id}"
+                      th:text="${(s.formation != null ? s.formation.titre : s.code) + ' (' + s.code + ')'}"></option>
+            </select>
+          </form>
+        </div>
       </div>
 
-      <div th:if="${presences.isEmpty()}" class="p-8 text-center text-gray-400 text-sm">
-        Aucun participant inscrit à cette session.
-      </div>
-
-      <div th:each="p, stat : ${presences}"
-           class="flex items-center px-5 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50">
-
-        <!-- Checkbox présence -->
-        <input type="checkbox"
-               th:id="'pres-' + ${p.inscriptionId}"
-               th:data-id="${p.inscriptionId}"
-               th:checked="${p.present}"
-               class="presence-cb w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer mr-3">
-
-        <!-- Nom participant -->
-        <label th:for="'pres-' + ${p.inscriptionId}"
-               class="flex-1 cursor-pointer">
-          <div class="text-sm font-medium text-gray-900" th:text="${p.participantNom}">Amélie Robert</div>
-          <div class="text-xs text-gray-400" th:text="${p.entrepriseNom ?: p.participantEmail}">Novatech</div>
-        </label>
-
-        <!-- Badge statut -->
-        <span th:if="${p.present}"
-              class="text-xs font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
-          Présent
+      <!-- Métriques session -->
+      <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center gap-6 text-xs text-slate-500">
+        <span>Durée : <strong class="text-slate-800" th:text="${dureeHeures + ' heures'}">14 heures</strong></span>
+        <span><strong class="text-slate-800" th:text="${presences.size()}">12</strong> inscrits</span>
+        <span class="font-medium text-emerald-600">
+          <span th:text="${presences.stream().filter(p -> p.present()).count()}">11</span> présents
+          · <span class="text-red-500" th:text="${presences.stream().filter(p -> !p.present()).count() + ' absent(s)'}">1 absent</span>
         </span>
-        <span th:unless="${p.present}"
-              class="text-xs font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
-          Absent
-        </span>
-      </div>
-
-      <!-- Footer -->
-      <div class="px-5 py-2.5 bg-gray-50 border-t border-gray-200 text-xs text-gray-400">
-        <i class="bi bi-clock mr-1"></i>
-        Présences enregistrées automatiquement
-      </div>
-    </div>
-
-    <!-- ══ ÉVALUATIONS ══ -->
-    <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-        <span class="font-bold text-gray-900 text-sm">Évaluation des acquis</span>
-        <span class="text-xs text-gray-400">
-          Seuil de réussite :
-          <span class="font-semibold text-gray-700" th:text="${session.seuilReussite + ' / 20'}">10 / 20</span>
-        </span>
-      </div>
-
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-gray-200 bg-gray-50">
-            <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase">Participant</th>
-            <th class="text-center px-3 py-2.5 text-xs font-semibold text-gray-500 uppercase">Note / 20</th>
-            <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-500 uppercase">Résultat</th>
-            <th class="px-3 py-2.5"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="e : ${evaluations}"
-              class="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-
-            <td class="px-5 py-3 font-medium text-gray-900 text-sm"
-                th:text="${e.participantNom}">Amélie Robert</td>
-
-            <td class="px-3 py-3 text-center">
-              <input type="number" min="0" max="20" step="0.5"
-                     th:value="${e.note}"
-                     th:data-id="${e.inscriptionId}"
-                     class="eval-note w-16 text-center border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-            </td>
-
-            <td class="px-3 py-3">
-              <span th:switch="${e.resultat.name()}"
-                    class="text-xs font-semibold px-2.5 py-1 rounded-full">
-                <span th:case="'REUSSITE'"   class="bg-green-100 text-green-700">● Réussite</span>
-                <span th:case="'ECHEC'"      class="bg-red-100 text-red-700">● Échec</span>
-                <span th:case="'NON_EVALUE'" class="bg-gray-100 text-gray-500">— Non évalué</span>
-              </span>
-            </td>
-
-            <!-- Edit -->
-            <td class="px-3 py-3">
-              <button th:data-id="${e.inscriptionId}"
-                      onclick="sauvegarderNote(this.dataset.id)"
-                      class="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition"
-                      title="Sauvegarder">
-                <i class="bi bi-floppy text-sm"></i>
-              </button>
-            </td>
-          </tr>
-
-          <tr th:if="${evaluations.isEmpty()}">
-            <td colspan="4" class="px-5 py-10 text-center text-gray-400 text-sm">
-              <i class="bi bi-clipboard-x text-2xl block mb-2 opacity-30"></i>
-              Aucune évaluation pour le moment
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Footer taux de réussite -->
-      <div class="px-5 py-2.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
-        <span th:text="${evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count() + ' évaluations renseignées sur ' + evaluations.size()}">
-          11 évaluations renseignées sur 12
-        </span>
-        <span class="font-bold text-green-700"
-              th:text="${evaluations.isEmpty() ? '' : (evaluations.stream().filter(e -> e.resultat().name() == 'REUSSITE').count() * 100 / (evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count() ?: 1)) + ' % de réussite'}">
-          100 % de réussite
+        <span th:if="${moyenneNote != null}" class="font-medium text-blue-600">
+          Moyenne : <span th:text="${#numbers.formatDecimal(moyenneNote, 1, 'COMMA', 1, 'POINT') + ' / 20'}">16,3 / 20</span>
         </span>
       </div>
     </div>
 
-  </div><!-- /grid -->
+    <!-- Panneaux côte à côte -->
+    <div class="grid lg:grid-cols-2 gap-5">
+
+      <!-- ══ FEUILLE DE PRÉSENCE ══ -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <span class="font-bold text-slate-900 text-base">Feuille de présence</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+              <span th:text="${presences.stream().filter(p -> p.present()).count() + ' / ' + presences.size()}">11 / 12</span>
+            </span>
+          </div>
+
+          <div class="px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+            <span th:text="${#temporals.format(session.dateFin, 'EEEE d MMMM yyyy')}">MERCREDI</span>
+            <button type="button" onclick="toggleAllPresences()" class="text-blue-600 normal-case font-semibold hover:underline">
+              Tout sélectionner
+            </button>
+          </div>
+
+          <div th:if="${presences.isEmpty()}" class="p-8 text-center text-slate-400 text-sm">
+            Aucun participant inscrit et validé pour cette session.
+          </div>
+
+          <div th:each="p : ${presences}"
+               class="flex items-center px-6 py-3 border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition">
+            <input type="checkbox"
+                   th:id="'pres-' + ${p.inscriptionId}"
+                   th:data-id="${p.inscriptionId}"
+                   th:checked="${p.present}"
+                   class="presence-cb w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer mr-3.5">
+
+            <label th:for="'pres-' + ${p.inscriptionId}" class="flex-1 cursor-pointer">
+              <span class="text-sm font-medium text-slate-900" th:text="${p.participantNom}">Amélie Robert</span>
+            </label>
+
+            <span th:if="${p.present}" class="text-xs font-semibold text-emerald-600">Présent</span>
+            <span th:unless="${p.present}" class="text-xs font-semibold text-red-500">Absent</span>
+          </div>
+        </div>
+
+        <div class="px-6 py-3 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-400 flex items-center gap-1.5">
+          <i class="bi bi-check-circle text-emerald-500"></i>
+          <span>Présences enregistrées automatiquement</span>
+        </div>
+      </div>
+
+      <!-- ══ ÉVALUATION DES ACQUIS ══ -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <span class="font-bold text-slate-900 text-base">Évaluation des acquis</span>
+            <span class="text-xs text-slate-400">
+              Seuil de réussite : <strong class="text-slate-700" th:text="${session.seuilReussite + ' / 20'}">10 / 20</strong>
+            </span>
+          </div>
+
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <th class="text-left px-6 py-2.5">Participant</th>
+                <th class="text-center px-3 py-2.5">Note / 20</th>
+                <th class="text-left px-3 py-2.5">Résultat</th>
+                <th class="px-4 py-2.5"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="e : ${evaluations}" class="border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition">
+                <td class="px-6 py-2.5 font-medium text-slate-900 text-sm" th:text="${e.participantNom}">Amélie Robert</td>
+
+                <td class="px-3 py-2.5 text-center">
+                  <div class="inline-flex items-center gap-1">
+                    <input type="number" min="0" max="20" step="0.5" placeholder="—"
+                           th:value="${e.note}"
+                           th:data-id="${e.inscriptionId}"
+                           class="eval-note w-14 text-center border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <span class="text-xs text-slate-400">/ 20</span>
+                  </div>
+                </td>
+
+                <td class="px-3 py-2.5">
+                  <span th:if="${e.resultat.name() == 'REUSSITE'}"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Réussite
+                  </span>
+                  <span th:if="${e.resultat.name() == 'ECHEC'}"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-red-50 text-red-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Échec
+                  </span>
+                  <span th:if="${e.resultat.name() == 'NON_EVALUE'}"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Non évalué
+                  </span>
+                </td>
+
+                <td class="px-4 py-2.5 text-right">
+                  <button type="button" th:data-id="${e.inscriptionId}"
+                          onclick="sauvegarderNote(this.dataset.id)"
+                          class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          title="Enregistrer la note">
+                    <i class="bi bi-pencil text-xs"></i>
+                  </button>
+                </td>
+              </tr>
+
+              <tr th:if="${evaluations.isEmpty()}">
+                <td colspan="4" class="px-6 py-10 text-center text-slate-400 text-sm">
+                  Aucun participant à évaluer
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-6 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span th:text="${evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count() + ' évaluations renseignées sur ' + evaluations.size()}">
+            0 évaluations renseignées
+          </span>
+          <span class="font-bold text-emerald-600"
+                th:if="${!evaluations.isEmpty() and evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count() > 0}"
+                th:text="${(evaluations.stream().filter(e -> e.resultat().name() == 'REUSSITE').count() * 100 / evaluations.stream().filter(e -> e.resultat().name() != 'NON_EVALUE').count()) + ' % de réussite'}">
+            100 % de réussite
+          </span>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+
+    <div class="mt-4 flex items-center gap-2 text-xs text-slate-400">
+      <i class="bi bi-info-circle"></i>
+      <span>Les attestations sont générées pour les participants présents.</span>
+    </div>
+  </th:block>
 
 </div><!-- /content -->
 
 <th:block layout:fragment="scripts">
-<script>
-const sessionId = /*[[${session.id}]]*/ 0;
+<script th:inline="javascript">
+const sessionId = /*[[${session != null ? session.id : 0}]]*/ 0;
 
-// Sauvegarde auto au changement de checkbox
 document.querySelectorAll('.presence-cb').forEach(cb => {
   cb.addEventListener('change', () => {
     const inscriptionId = cb.dataset.id;
@@ -218,10 +243,26 @@ document.querySelectorAll('.presence-cb').forEach(cb => {
   });
 });
 
-// Sauvegarde une note individuelle
+async function toggleAllPresences() {
+  const cbs = Array.from(document.querySelectorAll('.presence-cb'));
+  if (cbs.length === 0) return;
+  const allChecked = cbs.every(cb => cb.checked);
+  const batch = {};
+  cbs.forEach(cb => {
+    cb.checked = !allChecked;
+    batch[cb.dataset.id] = cb.checked;
+  });
+  const res = await fetch(`/api/v1/presences/session/${sessionId}/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(batch)
+  });
+  if (res.ok) window.location.reload();
+}
+
 async function sauvegarderNote(inscriptionId) {
   const input = document.querySelector(`.eval-note[data-id="${inscriptionId}"]`);
-  const note  = input.value ? parseFloat(input.value) : null;
+  const note = input.value ? parseFloat(input.value) : null;
 
   const res = await fetch(`/api/v1/evaluations/${inscriptionId}`, {
     method: 'PUT',
@@ -236,7 +277,6 @@ async function sauvegarderNote(inscriptionId) {
   }
 }
 
-// Sauvegarde toutes les présences d'un coup
 async function sauvegarderTout() {
   const batch = {};
   document.querySelectorAll('.presence-cb').forEach(cb => {

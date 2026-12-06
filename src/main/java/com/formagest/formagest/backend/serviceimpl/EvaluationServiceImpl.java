@@ -7,6 +7,7 @@ import com.formagest.formagest.backend.exception.ResourceNotFoundException;
 import com.formagest.formagest.backend.model.Evaluation;
 import com.formagest.formagest.backend.model.Inscription;
 import com.formagest.formagest.backend.model.enums.ResultatEvaluation;
+import com.formagest.formagest.backend.model.enums.StatutInscription;
 import com.formagest.formagest.backend.repository.EvaluationRepository;
 import com.formagest.formagest.backend.repository.InscriptionRepository;
 import com.formagest.formagest.backend.repository.PresenceRepository;
@@ -32,9 +33,21 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public List<EvaluationResponse> findBySession(Long sessionId) {
-        return evaluationRepository.findByInscriptionSessionId(sessionId)
+        return inscriptionRepository
+            .findBySessionIdOrderByDateInscription(sessionId)
             .stream()
-            .map(this::toResponse)
+            .filter(i -> i.getStatut() == StatutInscription.VALIDEE)
+            .map(i -> evaluationRepository.findByInscriptionId(i.getId())
+                .map(this::toResponse)
+                .orElseGet(() -> new EvaluationResponse(
+                    i.getId(),
+                    i.getParticipant().getUser().getFirstName() + " "
+                        + i.getParticipant().getUser().getLastName(),
+                    null,
+                    ResultatEvaluation.NON_EVALUE,
+                    null,
+                    null
+                )))
             .toList();
     }
 

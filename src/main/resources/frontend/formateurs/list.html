@@ -8,77 +8,156 @@
 <th:block layout:fragment="breadcrumb">Formateurs</th:block>
 
 <div layout:fragment="content">
-  <div class="flex items-start justify-between mb-6">
+  <!-- En-tête -->
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Formateurs</h1>
-      <p class="text-sm text-gray-500 mt-0.5">Votre équipe pédagogique et ses disponibilités.</p>
+      <h1 class="text-2xl font-bold text-slate-900">Formateurs</h1>
+      <p class="text-sm text-slate-500 mt-1">Des expertises complémentaires au service de vos apprenants.</p>
     </div>
     <button sec:authorize="hasRole('ADMIN')" onclick="document.getElementById('modal-form').classList.remove('hidden')"
-            class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">
-      <i class="bi bi-plus-lg"></i> Nouveau formateur
+            class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
+      <i class="bi bi-plus-lg"></i> Ajouter un formateur
     </button>
   </div>
 
-  <form method="get" th:action="@{/formateurs}" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center">
-    <input type="text" name="search" th:value="${search}" placeholder="Nom, e-mail, spécialité…" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64">
-    <select name="specialite" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
-      <option value="">Toutes spécialités</option>
+  <!-- Barre de filtres -->
+  <form method="get" th:action="@{/formateurs}"
+        class="bg-white border border-slate-200/80 rounded-2xl p-3.5 mb-5 flex flex-wrap gap-3 items-center">
+    <div class="relative flex-1 min-w-56">
+      <i class="bi bi-search text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      <input type="text" name="search" th:value="${search}" placeholder="Rechercher un nom, une expertise..."
+             class="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+    </div>
+    <select name="specialite" onchange="this.form.submit()"
+            class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <option value="">Toutes les spécialités</option>
       <option th:each="s : ${specialites}" th:value="${s}" th:text="${s}" th:selected="${s == specialite}"></option>
     </select>
-    <select name="disponibilite" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
-      <option value="">Toutes disponibilités</option>
+    <select name="disponibilite" onchange="this.form.submit()"
+            class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <option value="">Toutes les disponibilités</option>
       <option th:each="d : ${disponibilites}" th:value="${d}" th:text="${d}" th:selected="${d == currentDispo}"></option>
     </select>
-    <button class="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg">Filtrer</button>
-    <a th:href="@{/formateurs}" class="text-sm text-gray-500 hover:underline">Réinitialiser</a>
+
+    <div class="ml-auto flex items-center gap-3">
+      <span class="text-xs text-slate-400" th:text="${#lists.size(formateurs) + ' formateurs'}">6 formateurs</span>
+      <div class="flex items-center border border-slate-200 rounded-xl p-0.5 bg-slate-50">
+        <button type="button" id="view-grid-btn" onclick="setView('grid')"
+                class="p-1.5 rounded-lg bg-white text-blue-600 shadow-sm text-xs"><i class="bi bi-grid"></i></button>
+        <button type="button" id="view-list-btn" onclick="setView('list')"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 text-xs"><i class="bi bi-list"></i></button>
+      </div>
+    </div>
   </form>
 
-  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-    <a th:each="f : ${formateurs}" th:href="@{/formateurs/{id}(id=${f.id})}"
-       class="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-sm block">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold" th:text="${f.initiales()}">SD</div>
-        <div class="min-w-0">
-          <div class="font-bold text-gray-900 truncate" th:text="${f.nomComplet()}">Sophie Durand</div>
-          <div class="text-xs text-gray-500 truncate" th:text="${f.specialite ?: '—'}">Bureautique</div>
+  <!-- Grille de cartes -->
+  <div id="formateurs-container" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div th:each="f : ${formateurs}"
+         class="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:shadow-sm transition">
+      <div>
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-14 h-14 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-base"
+               th:text="${f.initiales()}">SD</div>
+          <span th:if="${f.disponibilite.name() == 'DISPONIBLE'}"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Disponible
+          </span>
+          <span th:if="${f.disponibilite.name() == 'EN_SESSION'}"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> En session
+          </span>
+          <span th:if="${f.disponibilite.name() != 'DISPONIBLE' and f.disponibilite.name() != 'EN_SESSION'}"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> <span th:text="${f.disponibilite}">Indisponible</span>
+          </span>
+        </div>
+
+        <h2 class="font-bold text-slate-900 text-base truncate" th:text="${f.nomComplet()}">Sophie Laurent</h2>
+        <p class="text-xs text-slate-500 mt-0.5 truncate" th:text="${f.specialite ?: 'Expertise générale'}">Bureautique &amp; productivité</p>
+
+        <div class="mt-4 bg-slate-50/80 border border-slate-100 rounded-xl px-3.5 py-2 text-xs text-slate-600 flex items-center gap-2 truncate">
+          <i class="bi bi-envelope text-slate-400 flex-shrink-0"></i>
+          <span class="truncate" th:text="${f.email}">s.laurent@academieforma.fr</span>
         </div>
       </div>
-      <div class="mt-3 flex items-center justify-between text-xs">
-        <span class="font-semibold px-2.5 py-1 rounded-full"
-              th:classappend="${f.disponibilite.name() == 'DISPONIBLE' ? 'bg-green-100 text-green-700' : (f.disponibilite.name() == 'EN_SESSION' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600')}"
-              th:text="${f.disponibilite}">DISPONIBLE</span>
-        <span class="text-gray-500" th:text="${f.nbFormations + ' formation(s)'}"></span>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Prochaine session</div>
+          <div th:if="${f.prochaineSession != null}" class="mt-1">
+            <div class="text-xs font-semibold text-slate-800 truncate" th:text="${f.prochaineSession.titre}">Excel avancé</div>
+            <div class="text-[11px] text-slate-400 mt-0.5"
+                 th:text="${#temporals.format(f.prochaineSession.dateDebut, 'dd MMM') + ' · ' + (f.prochaineSession.lieu ?: '—')}">9 nov. · Paris</div>
+          </div>
+          <div th:if="${f.prochaineSession == null}" class="text-xs text-slate-400 mt-1">Aucune session à venir</div>
+        </div>
+
+        <div class="text-right flex-shrink-0">
+          <div class="text-[11px] text-slate-400 mb-1" th:text="${f.nbFormations + ' formations'}">4 formations</div>
+          <a th:href="@{/formateurs/{id}(id=${f.id})}"
+             class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline">
+            Voir le profil <i class="bi bi-arrow-right text-[11px]"></i>
+          </a>
+        </div>
       </div>
-      <div class="mt-3 text-xs text-gray-500" th:if="${f.prochaineSession != null}"
-           th:text="'Prochaine : ' + ${f.prochaineSession.titre} + ' · ' + ${#temporals.format(f.prochaineSession.dateDebut, 'dd MMM')}"></div>
-      <div class="mt-3 text-xs text-gray-400" th:if="${f.prochaineSession == null}">Aucune session à venir</div>
-    </a>
+    </div>
   </div>
-  <div th:if="${#lists.isEmpty(formateurs)}" class="text-center text-gray-400 py-12">Aucun formateur trouvé</div>
+
+  <div th:if="${#lists.isEmpty(formateurs)}" class="bg-white border border-slate-200 rounded-2xl text-center text-slate-400 py-12 text-sm">
+    Aucun formateur trouvé
+  </div>
+
+  <div class="mt-4 text-xs text-slate-400" th:if="${!#lists.isEmpty(formateurs)}">
+    <span th:text="${#lists.size(formateurs) + ' formateurs affichés'}">6 formateurs affichés</span>
+  </div>
 
   <!-- Modale de création -->
-  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <form th:action="@{/formateurs}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3">
-      <h2 class="font-bold text-lg">Nouveau formateur</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <input name="firstName" placeholder="Prénom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-        <input name="lastName" placeholder="Nom *" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <form th:action="@{/formateurs}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="font-bold text-lg text-slate-900">Nouveau formateur</h2>
+        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
-      <input name="email" type="email" placeholder="E-mail *" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-      <input name="password" type="password" minlength="8" placeholder="Mot de passe provisoire * (8 car. min.)" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
       <div class="grid grid-cols-2 gap-3">
-        <input name="specialite" placeholder="Spécialité" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-        <input name="telephone" placeholder="Téléphone" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <input name="firstName" placeholder="Prénom *" required class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+        <input name="lastName" placeholder="Nom *" required class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
       </div>
-      <select name="disponibilite" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+      <input name="email" type="email" placeholder="E-mail *" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <input name="password" type="password" minlength="8" placeholder="Mot de passe provisoire * (8 car. min.)" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <input name="specialite" placeholder="Spécialité" class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+        <input name="telephone" placeholder="Téléphone" class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+      </div>
+      <select name="disponibilite" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-white">
         <option th:each="d : ${disponibilites}" th:value="${d}" th:text="${d}"></option>
       </select>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="px-4 py-2 border border-gray-300 text-sm font-semibold rounded-lg">Annuler</button>
-        <button class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg">Enregistrer</button>
+        <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-xl text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700">Enregistrer</button>
       </div>
     </form>
   </div>
 </div>
+
+<th:block layout:fragment="scripts">
+<script>
+  function setView(mode) {
+    const container = document.getElementById('formateurs-container');
+    const gridBtn = document.getElementById('view-grid-btn');
+    const listBtn = document.getElementById('view-list-btn');
+    if (mode === 'list') {
+      container.className = 'grid grid-cols-1 gap-4';
+      listBtn.className = 'p-1.5 rounded-lg bg-white text-blue-600 shadow-sm text-xs';
+      gridBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-slate-700 text-xs';
+    } else {
+      container.className = 'grid md:grid-cols-2 xl:grid-cols-3 gap-5';
+      gridBtn.className = 'p-1.5 rounded-lg bg-white text-blue-600 shadow-sm text-xs';
+      listBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-slate-700 text-xs';
+    }
+  }
+</script>
+</th:block>
 </body>
 </html>
