@@ -1,7 +1,9 @@
 package com.formagest.formagest.backend.controller;
 
 import com.formagest.formagest.backend.dto.response.EvaluationResponse;
+import com.formagest.formagest.backend.dto.response.PresenceResponse;
 import com.formagest.formagest.backend.dto.response.SessionResponse;
+import com.formagest.formagest.backend.model.enums.ResultatEvaluation;
 import com.formagest.formagest.backend.model.enums.StatutSession;
 import com.formagest.formagest.backend.service.EvaluationService;
 import com.formagest.formagest.backend.service.PresenceService;
@@ -61,12 +63,24 @@ public class PresenceController {
         }
 
         model.addAttribute("sessionsList", sessionsList);
-        model.addAttribute("session", selected);
+        model.addAttribute("selectedSession", selected);
         model.addAttribute("activePage", activePage);
 
         if (selected != null) {
             var presences = presenceService.findBySession(selected.id());
             var evaluations = evaluationService.findBySession(selected.id());
+            long nbPresents = presences.stream().filter(PresenceResponse::present).count();
+            long nbAbsents = presences.size() - nbPresents;
+            long nbEvalRenseignees = evaluations.stream()
+                    .filter(e -> e.resultat() != ResultatEvaluation.NON_EVALUE)
+                    .count();
+            long nbEvalReussites = evaluations.stream()
+                    .filter(e -> e.resultat() == ResultatEvaluation.REUSSITE)
+                    .count();
+            Long tauxReussite = nbEvalRenseignees > 0
+                    ? Math.round(nbEvalReussites * 100.0 / nbEvalRenseignees)
+                    : null;
+
             double moyenne = evaluations.stream()
                     .filter(e -> e.note() != null)
                     .mapToDouble(e -> e.note().doubleValue())
@@ -81,11 +95,19 @@ public class PresenceController {
 
             model.addAttribute("presences", presences);
             model.addAttribute("evaluations", evaluations);
+            model.addAttribute("nbPresents", nbPresents);
+            model.addAttribute("nbAbsents", nbAbsents);
+            model.addAttribute("nbEvalRenseignees", nbEvalRenseignees);
+            model.addAttribute("tauxReussite", tauxReussite);
             model.addAttribute("moyenneNote", moyenne >= 0 ? moyenne : null);
             model.addAttribute("dureeHeures", duree);
         } else {
             model.addAttribute("presences", List.of());
             model.addAttribute("evaluations", List.<EvaluationResponse>of());
+            model.addAttribute("nbPresents", 0L);
+            model.addAttribute("nbAbsents", 0L);
+            model.addAttribute("nbEvalRenseignees", 0L);
+            model.addAttribute("tauxReussite", null);
             model.addAttribute("moyenneNote", null);
             model.addAttribute("dureeHeures", 0);
         }
