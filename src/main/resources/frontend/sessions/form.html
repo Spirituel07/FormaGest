@@ -15,10 +15,11 @@
   </div>
 
   <form th:action="${isEdit} ? @{/sessions/{id}(id=${sessionView.id})} : @{/sessions}" th:object="${form}" method="post"
-        class="bg-white border border-gray-200 rounded-xl p-6 max-w-3xl space-y-5">
+        class="bg-white border border-gray-200 rounded-2xl p-6 w-full shadow-sm space-y-5">
+    <h2 class="text-base font-bold text-slate-900">Formation et intervenant</h2>
     <div class="grid md:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Formation *</label>
+        <label for="formationId" class="block text-xs font-semibold text-gray-600 mb-1">Formation *</label>
         <select th:field="*{formationId}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
           <option value="">— Choisir —</option>
           <option th:each="f : ${formations}" th:value="${f.id}" th:text="${f.titre + ' (' + f.code + ')'}"></option>
@@ -26,57 +27,63 @@
         <p class="text-xs text-red-600 mt-1" th:errors="*{formationId}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Formateur</label>
+        <label for="formateurId" class="block text-xs font-semibold text-gray-600 mb-1">Formateur</label>
         <select th:field="*{formateurId}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
           <option value="">— Non assigné —</option>
           <option th:each="f : ${formateurs}" th:value="${f.id}" th:text="${f.nomComplet()}"></option>
         </select>
       </div>
+    </div>
+    <h2 class="text-base font-bold text-slate-900">Dates et lieu</h2>
+    <div class="grid md:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Date de début *</label>
+        <label for="dateDebut" class="block text-xs font-semibold text-gray-600 mb-1">Date de début *</label>
         <input type="date" th:field="*{dateDebut}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
         <p class="text-xs text-red-600 mt-1" th:errors="*{dateDebut}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Date de fin *</label>
+        <label for="dateFin" class="block text-xs font-semibold text-gray-600 mb-1">Date de fin *</label>
         <input type="date" th:field="*{dateFin}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
         <p class="text-xs text-red-600 mt-1" th:errors="*{dateFin}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Heure de début</label>
+        <label for="heureDebut" class="block text-xs font-semibold text-gray-600 mb-1">Heure de début</label>
         <input type="time" th:field="*{heureDebut}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Heure de fin</label>
+        <label for="heureFin" class="block text-xs font-semibold text-gray-600 mb-1">Heure de fin</label>
         <input type="time" th:field="*{heureFin}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Lieu</label>
+        <label for="lieu" class="block text-xs font-semibold text-gray-600 mb-1">Lieu</label>
         <input type="text" th:field="*{lieu}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
         <p class="text-xs text-red-600 mt-1" th:errors="*{lieu}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Salle</label>
+        <label for="salle" class="block text-xs font-semibold text-gray-600 mb-1">Salle</label>
         <input type="text" th:field="*{salle}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
       </div>
+    </div>
+    <h2 class="text-base font-bold text-slate-900">Capacité et évaluation</h2>
+    <div class="grid md:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Capacité max *</label>
+        <label for="capaciteMax" class="block text-xs font-semibold text-gray-600 mb-1">Capacité max *</label>
         <input type="number" min="1" th:field="*{capaciteMax}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
         <p class="text-xs text-red-600 mt-1" th:errors="*{capaciteMax}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Seuil de réussite (/20)</label>
+        <label for="seuilReussite" class="block text-xs font-semibold text-gray-600 mb-1">Seuil de réussite (/20)</label>
         <input type="number" min="0" max="20" th:field="*{seuilReussite}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
         <p class="text-xs text-red-600 mt-1" th:errors="*{seuilReussite}"></p>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Statut</label>
+        <label for="statut" class="block text-xs font-semibold text-gray-600 mb-1">Statut</label>
         <select th:field="*{statut}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
           <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}"></option>
         </select>
       </div>
     </div>
-    <div class="flex gap-2 pt-2">
+    <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
       <button type="submit" class="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">Enregistrer</button>
       <a th:href="@{/sessions}" class="px-5 py-2 border border-gray-300 text-sm font-semibold text-gray-700 rounded-lg hover:bg-gray-50">Annuler</a>
     </div>

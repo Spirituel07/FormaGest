@@ -213,8 +213,8 @@
   </div>
 
   <!-- Modale Nouveau participant -->
-  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-    <form th:action="@{/participants}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-xl border border-slate-200">
+  <div id="modal-form" class="hidden workspace-dialog fixed inset-0 z-50 bg-slate-50 p-6">
+    <form th:action="@{/participants}" method="post" class="bg-white rounded-2xl p-6 w-full space-y-3 shadow-xl border border-slate-200">
       <div class="flex items-center justify-between mb-1">
         <h2 class="font-bold text-lg text-slate-900">Nouveau participant</h2>
         <button type="button" onclick="document.getElementById('modal-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
@@ -243,8 +243,8 @@
   </div>
 
   <!-- Modale Nouvelle entreprise -->
-  <div id="modal-entreprise" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-    <form th:action="@{/participants/entreprises}" method="post" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-3 shadow-xl border border-slate-200">
+  <div id="modal-entreprise" class="hidden workspace-dialog fixed inset-0 z-50 bg-slate-50 p-6">
+    <form th:action="@{/participants/entreprises}" method="post" class="bg-white rounded-2xl p-6 w-full space-y-3 shadow-xl border border-slate-200">
       <div class="flex items-center justify-between mb-1">
         <h2 class="font-bold text-lg text-slate-900">Nouvelle entreprise</h2>
         <button type="button" onclick="document.getElementById('modal-entreprise').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">

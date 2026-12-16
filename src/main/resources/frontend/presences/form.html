@@ -3,23 +3,23 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/base}">
-<head><title>Présences et évaluations</title></head>
+<head><title th:text="${activePage == 'evaluations' ? 'Évaluations' : 'Présences'}">Présences</title></head>
 <body>
 
-<th:block layout:fragment="breadcrumb">Présences et évaluations</th:block>
+<th:block layout:fragment="breadcrumb" th:text="${activePage == 'evaluations' ? 'Évaluations' : 'Présences'}">Présences</th:block>
 
 <div layout:fragment="content">
 
   <!-- En-tête de page -->
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Présences et évaluations</h1>
-      <p class="text-sm text-slate-500 mt-1">Validez les acquis et clôturez chaque parcours en toute confiance.</p>
+      <h1 class="text-2xl font-bold text-slate-900" th:text="${activePage == 'evaluations' ? 'Évaluations' : 'Présences'}">Présences</h1>
+      <p class="text-sm text-slate-500 mt-1" th:text="${activePage == 'evaluations' ? 'Saisissez les notes et consultez les résultats de la session.' : 'Pointez les participants présents à la session.'}"></p>
     </div>
     <div class="flex items-center gap-2.5" th:if="${selectedSession != null}">
-      <button type="button" onclick="sauvegarderTout()"
+      <button type="button" th:if="${activePage == 'evaluations'}" onclick="enregistrerNotes()"
               class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl hover:bg-slate-50 transition">
-        <i class="bi bi-check-lg"></i> Enregistrer
+        <i class="bi bi-check-lg"></i> Enregistrer les notes
       </button>
       <a th:href="@{'/api/v1/attestations/session/' + ${selectedSession.id} + '/generer'}"
          class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 shadow-sm transition">
@@ -81,21 +81,21 @@
       <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center gap-6 text-xs text-slate-500">
         <span>Durée : <strong class="text-slate-800" th:text="${dureeHeures + ' heures'}">14 heures</strong></span>
         <span><strong class="text-slate-800" th:text="${presences.size()}">12</strong> inscrits</span>
-        <span class="font-medium text-emerald-600">
+        <span th:if="${activePage == 'presences'}" class="font-medium text-emerald-600">
           <span th:text="${nbPresents}">11</span> présents
           · <span class="text-red-500" th:text="${nbAbsents + ' absent(s)'}">1 absent</span>
         </span>
-        <span th:if="${moyenneNote != null}" class="font-medium text-blue-600">
+        <span th:if="${activePage == 'evaluations' and moyenneNote != null}" class="font-medium text-blue-600">
           Moyenne : <span th:text="${#numbers.formatDecimal(moyenneNote, 1, 'COMMA', 1, 'POINT') + ' / 20'}">16,3 / 20</span>
         </span>
       </div>
     </div>
 
     <!-- Panneaux côte à côte -->
-    <div class="grid lg:grid-cols-2 gap-5">
+    <div class="w-full">
 
       <!-- ══ FEUILLE DE PRÉSENCE ══ -->
-      <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
+      <div th:if="${activePage == 'presences'}" class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
         <div>
           <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <span class="font-bold text-slate-900 text-base">Feuille de présence</span>
@@ -107,7 +107,7 @@
 
           <div class="px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-400">
             <span th:text="${selectedSession.dateFin != null ? #temporals.format(selectedSession.dateFin, 'EEEE d MMMM yyyy') : 'Session'}">MERCREDI</span>
-            <button type="button" onclick="toggleAllPresences()" class="text-blue-600 normal-case font-semibold hover:underline">
+            <button type="button" onclick="toggleAllPresences()" class="presence-toggle text-blue-600 normal-case font-semibold hover:underline">
               Tout sélectionner
             </button>
           </div>
@@ -121,7 +121,7 @@
             <input type="checkbox"
                    th:id="'pres-' + ${p.inscriptionId}"
                    th:data-id="${p.inscriptionId}"
-                   th:checked="${p.present}"
+                   th:data-justification="${p.justification}" th:checked="${p.present}"
                    class="presence-cb w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer mr-3.5">
 
             <label th:for="'pres-' + ${p.inscriptionId}" class="flex-1 cursor-pointer">
@@ -140,7 +140,7 @@
       </div>
 
       <!-- ══ ÉVALUATION DES ACQUIS ══ -->
-      <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
+      <div th:if="${activePage == 'evaluations'}" class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col justify-between">
         <div>
           <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <span class="font-bold text-slate-900 text-base">Évaluation des acquis</span>
@@ -164,9 +164,9 @@
 
                 <td class="px-3 py-2.5 text-center">
                   <div class="inline-flex items-center gap-1">
-                    <input type="number" min="0" max="20" step="0.5" placeholder="—"
+                    <input type="number" min="0" max="20" step="any" placeholder="—"
                            th:value="${e.note}"
-                           th:data-id="${e.inscriptionId}"
+                           th:data-id="${e.inscriptionId}" th:data-commentaire="${e.commentaire}"
                            class="eval-note w-14 text-center border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <span class="text-xs text-slate-400">/ 20</span>
                   </div>
@@ -189,7 +189,7 @@
 
                 <td class="px-4 py-2.5 text-right">
                   <button type="button" th:data-id="${e.inscriptionId}"
-                          onclick="sauvegarderNote(this.dataset.id)"
+                          onclick="enregistrerNotes(this.dataset.id)"
                           class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
                           title="Enregistrer la note">
                     <i class="bi bi-pencil text-xs"></i>
@@ -232,68 +232,57 @@
 <script th:inline="javascript">
 const sessionId = /*[[${selectedSession != null ? selectedSession.id : 0}]]*/ 0;
 
+async function envoyer(url, method, data) {
+  const reponse = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!reponse.ok || reponse.redirected) throw new Error('Enregistrement impossible. Vérifiez votre connexion et réessayez.');
+}
+
 document.querySelectorAll('.presence-cb').forEach(cb => {
-  cb.addEventListener('change', () => {
-    const inscriptionId = cb.dataset.id;
-    const present = cb.checked;
-    fetch(`/api/v1/presences/${inscriptionId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ present, justification: null })
-    }).then(() => window.location.reload());
+  cb.addEventListener('change', async () => {
+    document.querySelectorAll('.presence-cb, .presence-toggle').forEach(el => el.disabled = true);
+    try {
+      await envoyer('/api/v1/presences/' + cb.dataset.id, 'PUT', { present: cb.checked, justification: cb.dataset.justification ?? null });
+      window.location.reload();
+    } catch (erreur) {
+      cb.checked = !cb.checked;
+      document.querySelectorAll('.presence-cb, .presence-toggle').forEach(el => el.disabled = false);
+      alert(erreur.message);
+    }
   });
 });
 
 async function toggleAllPresences() {
-  const cbs = Array.from(document.querySelectorAll('.presence-cb'));
-  if (cbs.length === 0) return;
-  const allChecked = cbs.every(cb => cb.checked);
-  const batch = {};
-  cbs.forEach(cb => {
-    cb.checked = !allChecked;
-    batch[cb.dataset.id] = cb.checked;
-  });
-  const res = await fetch(`/api/v1/presences/session/${sessionId}/batch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(batch)
-  });
-  if (res.ok) window.location.reload();
-}
-
-async function sauvegarderNote(inscriptionId) {
-  const input = document.querySelector(`.eval-note[data-id="${inscriptionId}"]`);
-  const note = input.value ? parseFloat(input.value) : null;
-
-  const res = await fetch(`/api/v1/evaluations/${inscriptionId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ note, commentaire: null })
-  });
-
-  if (res.ok) window.location.reload();
-  else {
-    const err = await res.json();
-    alert(err.message || 'Erreur lors de la sauvegarde');
+  const cases = Array.from(document.querySelectorAll('.presence-cb'));
+  if (!cases.length) return;
+  const present = !cases.every(cb => cb.checked);
+  document.querySelectorAll('.presence-cb, .presence-toggle').forEach(el => el.disabled = true);
+  try {
+    await envoyer('/api/v1/presences/session/' + sessionId + '/batch', 'POST',
+      Object.fromEntries(cases.map(cb => [cb.dataset.id, present])));
+    window.location.reload();
+  } catch (erreur) {
+    document.querySelectorAll('.presence-cb, .presence-toggle').forEach(el => el.disabled = false);
+    alert(erreur.message);
   }
 }
 
-async function sauvegarderTout() {
-  const batch = {};
-  document.querySelectorAll('.presence-cb').forEach(cb => {
-    batch[cb.dataset.id] = cb.checked;
-  });
-
-  const res = await fetch(`/api/v1/presences/session/${sessionId}/batch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(batch)
-  });
-
-  if (res.ok) {
-    window.location.reload();
-  } else {
-    alert('Erreur lors de la sauvegarde des présences');
+async function enregistrerNotes(id) {
+  const notes = Array.from(document.querySelectorAll('.eval-note'))
+    .filter(input => (!id || input.dataset.id === id) && (input.validity.badInput || input.value !== input.defaultValue));
+  if (!notes.every(input => input.reportValidity())) return;
+  try {
+    for (const input of notes) {
+      await envoyer('/api/v1/evaluations/' + input.dataset.id, 'PUT',
+        { note: input.value === '' ? null : input.valueAsNumber, commentaire: input.dataset.commentaire ?? null });
+      input.defaultValue = input.value;
+    }
+    if (!Array.from(document.querySelectorAll('.eval-note')).some(input => input.value !== input.defaultValue)) window.location.reload();
+  } catch (erreur) {
+    alert(erreur.message);
   }
 }
 </script>

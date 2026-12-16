@@ -62,7 +62,7 @@
   <!-- Onglets -->
   <div class="flex gap-6 border-b border-slate-200 mb-5 text-sm">
     <a th:href="@{/sessions(mois=${mois},search=${search},lieu=${lieu})}"
-       th:classappend="${onglet == null ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
+       th:classappend="${#strings.isEmpty(onglet) ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
        class="pb-3 -mb-px transition">Toutes les sessions (<span th:text="${tabs.toutes}">0</span>)</a>
     <a th:href="@{/sessions(onglet='en-cours',mois=${mois},search=${search},lieu=${lieu})}"
        th:classappend="${onglet == 'en-cours' ? ' border-b-2 border-blue-600 text-blue-600 font-semibold' : ' text-slate-500 hover:text-slate-800'}"
@@ -133,7 +133,7 @@
                 <div class="text-xs font-semibold text-slate-800 mb-1" th:text="${s.nbInscritsValides + ' / ' + s.capaciteMax}">12 / 14</div>
                 <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                   <div class="bg-blue-600 h-1.5 rounded-full"
-                       th:style="'width:' + ${s.capaciteMax > 0 ? Math.min(100, (s.nbInscritsValides * 100 / s.capaciteMax)) : 0} + '%'"></div>
+                       th:style="'width:' + ${s.capaciteMax > 0 ? (s.nbInscritsValides * 100 / s.capaciteMax) : 0} + '%'"></div>
                 </div>
               </div>
             </td>

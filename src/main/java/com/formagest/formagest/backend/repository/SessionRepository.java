@@ -23,7 +23,8 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
     Page<Session> findByFormationId(Long formationId, Pageable pageable);
     Page<Session> findByFormateurId(Long formateurId, Pageable pageable);
 
-    List<Session> findByDateDebutBetweenOrderByDateDebut(LocalDate debut, LocalDate fin);
+    @Query("SELECT s FROM Session s WHERE s.dateDebut <= :fin AND s.dateFin >= :debut ORDER BY s.dateDebut, s.id")
+    List<Session> findCalendarSessions(@Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
 
     @Query("""
         SELECT s FROM Session s

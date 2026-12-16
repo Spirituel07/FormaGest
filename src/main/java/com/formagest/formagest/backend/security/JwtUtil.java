@@ -83,6 +83,7 @@ public class JwtUtil {
     }
 
     private SecretKey signingKey() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        var decoder = secret.contains("-") || secret.contains("_") ? Decoders.BASE64URL : Decoders.BASE64;
+        return Keys.hmacShaKeyFor(decoder.decode(secret));
     }
 }

@@ -1,17 +1,35 @@
 services:
+  app:
+    build: .
+    environment:
+      SPRING_PROFILE: ${SPRING_PROFILE:-dev}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-formagest_db}
+      DB_USERNAME: ${DB_USERNAME:-formagest_user}
+      DB_PASSWORD: ${DB_PASSWORD:-formagest_pass}
+      JWT_SECRET: ${JWT_SECRET:?Renseignez JWT_SECRET dans le fichier .env}
+      JWT_EXP: ${JWT_EXP:-86400000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8089}:8089"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:16
     container_name: formagest-postgres
     environment:
-      POSTGRES_DB: formagest_db
-      POSTGRES_USER: formagest_user
-      POSTGRES_PASSWORD: formagest_pass
+      POSTGRES_DB: ${DB_NAME:-formagest_db}
+      POSTGRES_USER: ${DB_USERNAME:-formagest_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-formagest_pass}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U formagest_user -d formagest_db"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5

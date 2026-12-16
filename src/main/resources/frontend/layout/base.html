@@ -28,6 +28,12 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="icon" th:href="@{/favicon.ico}">
   <style>
+    .workspace-dialog { left: 14rem; overflow-y: auto; }
+    .workspace-dialog input, .workspace-dialog select { min-width: 0; }
+    @media (max-width: 700px) {
+      .workspace-dialog { left: 0; }
+      .workspace-dialog .grid { grid-template-columns: 1fr; }
+    }
     body {
       font-family: 'Roboto', sans-serif;
       background-color: #f8fafc;

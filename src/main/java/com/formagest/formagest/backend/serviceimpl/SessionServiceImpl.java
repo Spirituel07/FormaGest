@@ -77,7 +77,7 @@ public class SessionServiceImpl implements SessionService {
         LocalDate fin   = debut.withDayOfMonth(debut.lengthOfMonth());
 
         return sessionRepository
-            .findByDateDebutBetweenOrderByDateDebut(debut, fin)
+            .findCalendarSessions(debut, fin)
             .stream()
             .map(this::toCalendarEvent)
             .toList();
